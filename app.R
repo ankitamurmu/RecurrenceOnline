@@ -72,11 +72,11 @@ ui <- fluidPage(
     }
     .selectize-input,
     .radio-inline {
-    font-size: 12px !important; /* Change this value to adjust the font size of choices */
+    font-size: 11px !important; /* Change this value to adjust the font size of choices */
     color: #000000;
     }
     .selectize-dropdown .selectize-dropdown-content {
-    font-size: 12px !important; /* Adjust font size in dropdown list */
+    font-size: 11px !important; /* Adjust font size in dropdown list */
     color: #000000;
     }
     .footer-with-bar {
