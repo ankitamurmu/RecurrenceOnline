@@ -31,7 +31,7 @@ current_year <- format(Sys.Date(), "%Y")
 #define user interface
 
 ui <- fluidPage(
-  theme = bs_theme(version = 5, bootswatch = "yeti"), 
+  #theme = bs_theme(version = 5, bootswatch = "yeti"), 
   
   # Custom CSS for input elements and layout
   tags$head(
@@ -67,55 +67,45 @@ ui <- fluidPage(
     font-size: 12px; /* Adjust subtitle font size */
     color: #404040; /* Text color */
     }
-      .header-button {
-        text-align: right; 
-        margin-left: auto; /* Pushes the button to the far right */
-      }
-      .selectize-input,
-      .radio-inline {
-        font-size: 9px !important; /* Change this value to adjust the font size of choices */
-        color: #000000;
-      }
-      .selectize-dropdown .selectize-dropdown-content {
-        font-size: 9px !important; /* Adjust font size in dropdown list */
-        color: #000000;
-      }
-
-      .footer-without-bar {
-        font-size: 12px;
-        text-align: right;
-        color: #555;
-        padding: 10px 0;
-      }
-      .footer-with-bar {
-        font-size: 10px;
-        text-align: center;
-        color: #555;
-        margin-top: 10px;
-        padding: 10px 0;
-        background-color: #337ab7; /* Background color of the footer bar */
-        border-color: #2e6da4;
-      }
-      .footer-with-bar p,
-      .footer-without-bar p {
-        margin: 0;
-      }
-      
-      /* Adjustments for radio buttons and their labels */
-      .radio-inline label,
-      .radio label {
-        color: #000000; /* Change this to your desired color */
-        font-weight: bold;
-      }
-      
-      /* Adjust the color of the action buttons */
-      .action-buttons .btn-primary {
-        background-color: #000000; /* Change this to your desired color */
-        border-color: #000000;
-      }
-      .action-buttons {
-        text-align: center; /* Center-align the action buttons */
-      }
+    .header-button {
+    text-align: right; 
+    margin-left: auto; /* Pushes the button to the far right */
+    }
+    .selectize-input,
+    .radio-inline {
+    font-size: 11px !important; /* Change this value to adjust the font size of choices */
+    color: #000000;
+    }
+    .selectize-dropdown .selectize-dropdown-content {
+    font-size: 11px !important; /* Adjust font size in dropdown list */
+    color: #000000;
+    }
+    .footer-with-bar {
+    font-size: 12px;
+    text-align: center;
+    color: #555;
+    margin-top: 10px;
+    padding: 10px 0;
+    background-color: #337ab7; /* Background color of the footer bar */
+    border-color: #2e6da4;
+    }
+    .footer-with-bar p,
+    .footer-without-bar p {
+    margin: 0;
+    }
+    /* Adjustments for radio buttons and their labels */
+    .radio-inline label,
+    .radio label {
+    color: #000000; /* Change this to your desired color */
+    }
+    /* Adjust the color of the action buttons */
+    .action-buttons .btn-primary {
+    background-color: #000000; /* Change this to your desired color */
+    border-color: #000000;
+    }
+    .action-buttons {
+    text-align: center; /* Center-align the action buttons */
+    }
     "))
   ),
   
@@ -162,46 +152,41 @@ ui <- fluidPage(
     sidebarPanel(
       width = 8, # Adjust width as needed for sidebar
       # Input fields within the sidebarPanel
-      fluidRow(tags$style("[type = 'number'] {font-size:9px}"), #font size of numeric input
+      fluidRow(tags$style("[type = 'number'] {font-size:10px}"), #font size of numeric input values
         column(
           width = 3,
           card(
-            class = "bg-secondary",
-            style = "font-size: 6px;",
-            radioButtons("First_malig", HTML("<span style='font-size: 11px;'>Is this the first malignancy?</span>"), choices = c("Yes", "No", "NA"), inline = TRUE, selected = character(0)),
-            numericInput("Age", HTML("<span style='font-size: 11px;'>Age at diagnosis<br><small><i>(between 18 and 100)</i></small></span>"), value = 0, min = 18, max = 100),
-            radioButtons("Sex", HTML("<span style='font-size: 11px;'>Sex</span>"), choices = c("Male", "Female"), selected = character(0), inline = TRUE),
-            radioButtons("Race", HTML("<span style='font-size: 11px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = character(0), inline = TRUE),
-            radioButtons("Surgery", HTML("<span style='font-size: 11px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = character(0))
-          )
-        ),
-        column(
-          width = 2,
-          card(
-            class = "bg-secondary",
-            numericInput("Size", HTML("<span style='font-size: 11px;'>Tumor Size<br><small><i>(in mm)</i></small></span>"), ""),
-            numericInput("No_of_LN", HTML("<span style='font-size: 11px;'>Lymph nodes investigated</span>"), ""),
-            numericInput("No_of_posLN", HTML("<span style='font-size: 11px;'>Positive lymph nodes</span>"), "")
-          )
-        ),
-        column(
-          width = 4,
-          card(
-            class = "bg-secondary",
-            selectInput("Histology", HTML("<span style='font-size: 11px;'>Histology</span>"), choices = c("Select", "Infiltrating duct carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
-            radioButtons("HER2", HTML("<span style='font-size: 11px;'>HER2 Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
-            radioButtons("ESR1", HTML("<span style='font-size: 11px;'>Estrogen Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
-            radioButtons("PGR", HTML("<span style='font-size: 11px;'>Progesterone Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0))
+            radioButtons("First_malig", HTML("<span style='font-size: 13px;'>Is this the first malignancy?</span>"), choices = c("Yes", "No", "NA"), inline = TRUE, selected = character(0)),
+            numericInput("Age", HTML("<span style='font-size: 13px;'>Age at diagnosis<br><small><i>(between 18 and 100)</i></small></span>"), value = 0, min = 18, max = 100),
+            radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Male", "Female"), selected = character(0), inline = TRUE),
+            radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = character(0), inline = TRUE),
+            radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = character(0))
           )
         ),
         column(
           width = 3,
           card(
-            class = "bg-secondary",
-            radioButtons("Stage", HTML("<span style='font-size: 11px;'>Stage</span>"), choices = c("1", "2", "3", "4"), inline = TRUE, selected = character(0)),
-            radioButtons("Grade", HTML("<span style='font-size: 11px;'>Grade</span>"), choices = c("I", "II", "III", "IV"), inline = TRUE, selected = character(0)),
-            radioButtons("T", HTML("<span style='font-size: 11px;'>T</span>"), choices = c("1", "2", "3", "4"), inline = TRUE, selected = character(0)),
-            radioButtons("M", HTML("<span style='font-size: 11px;'>M</span>"), choices = c("0", "1"), inline = TRUE, selected = character(0))
+            numericInput("Size", HTML("<span style='font-size: 13px;'>Tumor Size<br><small><i>(in mm)</i></small></span>"), ""),
+            numericInput("No_of_LN", HTML("<span style='font-size: 13px;'>Lymph nodes investigated</span>"), ""),
+            numericInput("No_of_posLN", HTML("<span style='font-size: 13px;'>Positive lymph nodes</span>"), "")
+          )
+        ),
+        column(
+          width = 3,
+          card(
+            selectInput("Histology", HTML("<span style='font-size: 13px;'>Histology</span>"), choices = c("Select", "Infiltrating duct carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
+            radioButtons("HER2", HTML("<span style='font-size: 13px;'>HER2 Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
+            radioButtons("ESR1", HTML("<span style='font-size: 13px;'>Estrogen Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
+            radioButtons("PGR", HTML("<span style='font-size: 13px;'>Progesterone Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0))
+          )
+        ),
+        column(
+          width = 3,
+          card(
+            radioButtons("Stage", HTML("<span style='font-size: 13px;'>Stage</span>"), choices = c("1", "2", "3", "4"), inline = TRUE, selected = character(0)),
+            radioButtons("Grade", HTML("<span style='font-size: 13px;'>Grade</span>"), choices = c("I", "II", "III", "IV"), inline = TRUE, selected = character(0)),
+            radioButtons("T", HTML("<span style='font-size: 13px;'>T</span>"), choices = c("1", "2", "3", "4"), inline = TRUE, selected = character(0)),
+            radioButtons("M", HTML("<span style='font-size: 13px;'>M</span>"), choices = c("0", "1"), inline = TRUE, selected = character(0))
           )
         )
       ),
@@ -216,7 +201,7 @@ ui <- fluidPage(
             actionButton("submitbutton", "Submit", icon = icon("play"),
                          style = "color: #fff; background-color: #03A892; border-color: #DFD9DF"),
             actionButton("resetbutton", "Reset", icon = icon("refresh")),
-            actionButton("dumybutton","Load demo data", icon = icon("table"))
+            actionButton("demobutton","Load demo data", icon = icon("table"))
             
           )
         )
@@ -227,6 +212,9 @@ ui <- fluidPage(
     #mainPanel(width = 0)
     
     mainPanel(
+      add_busy_spinner(spin = "fading-circle", 
+                       color = "#112446",
+                       position = "bottom-right"),
       width = 4,
       # Results/output panel
       tags$div(
@@ -240,13 +228,6 @@ ui <- fluidPage(
   
   # Footer
   tags$footer(
-    class = "footer-without-bar",
-    style = "color: black;",
-    tags$p("How to cite: manuscript submitted for publication")
-  ),
-  
-  # Footer
-  tags$footer(
     class = "footer-with-bar",
     style = "color: white;", # Adjust text color in the footer bar
     tags$p(
@@ -254,17 +235,14 @@ ui <- fluidPage(
                  tags$a(href = "mailto:gyorffy.balazs@yahoo.com", "Contact", style = "color: inherit;"))
       )
     )
-  ),
+  )
   
-  add_busy_spinner(spin = "fading-circle", 
-                   color = "#112446",
-                   position = "bottom-right")
 )
 
 
 
 
-############################SERVER#####################################################
+##################################SERVER#####################################################
 
 server <- function(input, output, session) {
   
@@ -326,8 +304,9 @@ server <- function(input, output, session) {
     
     # Create a data frame for the predictions
     predictions <- data.frame(
-      Scenario = c("With Chemotherapy", "Without Chemotherapy"),
-      Probability = c(probability_with_chemo, probability_without_chemo)
+      Scenario = factor(c("Without Chemotherapy", "With Chemotherapy"), 
+                        levels = c("Without Chemotherapy", "With Chemotherapy")),
+      Probability = c(probability_without_chemo, probability_with_chemo)
     )
     
     predictions
@@ -351,10 +330,10 @@ server <- function(input, output, session) {
       scale_y_continuous(labels = scales::percent, limits = c(0, 1))+
       theme(
         plot.title = element_text(size = 20, hjust = 0.5),  # Change title size and adjust it to center
-        axis.text.x = element_text(size = 11),  # Change x-axis text size
-        axis.text.y = element_text(size = 11),  # Change y-axis text size
-        axis.title.x = element_text(size = 11), # Change x-axis title size
-        axis.title.y = element_text(size = 11)  # Change y-axis title size
+        axis.text.x = element_text(size = 13),  # Change x-axis text size
+        axis.text.y = element_text(size = 13),  # Change y-axis text size
+        axis.title.x = element_text(size = 13), # Change x-axis title size
+        axis.title.y = element_text(size = 13)  # Change y-axis title size
       )
   })
   
@@ -395,8 +374,8 @@ server <- function(input, output, session) {
     browseURL("https://recurrenceonline.com/")
   })
   
-  # Define multiple sets of dummy data
-  dummy_data_list <- list(
+  # Define multiple sets of demo data
+  demo_data_list <- list(
     list(
       First_malig = "No", Size = 19, No_of_LN = 19, No_of_posLN = 1, Histology = "Infiltrating duct carcinoma",
       HER2 = "NA", ESR1 = "NA", PGR = "NA", Stage = 2, Grade = "I",
@@ -413,7 +392,7 @@ server <- function(input, output, session) {
       T = 3, M = 0, Surgery = "Yes", Age = 37, Sex = "Female", Race = "Black"
     ),
     list(
-      First_malig = "Yes", No_of_LN = 12, No_of_posLN = 12, Histology = "Others",
+      First_malig = "Yes", Size = 50, No_of_LN = 12, No_of_posLN = 12, Histology = "Others",
       HER2 = "NA", ESR1 = 0, PGR = 0, Stage = 4, Grade = "III",
       T = 4, M = 0, Surgery = "Yes", Age = 59, Sex = "Female", Race = "Asian"
     )
@@ -421,30 +400,29 @@ server <- function(input, output, session) {
   )
   
   # Event handler for loading dummy data
-  observeEvent(input$dumybutton, {
+  observeEvent(input$demobutton, {
     # Randomly select a dummy data set
-    selected_dummy_data <- dummy_data_list[[sample(1:length(dummy_data_list), 1)]]
+    demo_data <- demo_data_list[[sample(1:length(demo_data_list), 1)]]
     
     # Update the input fields with selected dummy data
-    updateRadioButtons(session, "First_malig", selected = selected_dummy_data$First_malig)
-    updateNumericInput(session, "Size", value = selected_dummy_data$Size)
-    updateNumericInput(session, "No_of_LN", value = selected_dummy_data$No_of_LN)
-    updateNumericInput(session, "No_of_posLN", value = selected_dummy_data$No_of_posLN)
-    updateSelectInput(session, "Histology", selected = selected_dummy_data$Histology)
-    updateRadioButtons(session, "HER2", selected = selected_dummy_data$HER2)
-    updateRadioButtons(session, "ESR1", selected = selected_dummy_data$ESR1)
-    updateRadioButtons(session, "PGR", selected = selected_dummy_data$PGR)
-    updateSelectInput(session, "Stage", selected = selected_dummy_data$Stage)
-    updateSelectInput(session, "Grade", selected = selected_dummy_data$Grade)
-    updateSelectInput(session, "T", selected = selected_dummy_data$T)
-    updateSelectInput(session, "M", selected = selected_dummy_data$M)
-    updateRadioButtons(session, "Surgery", selected = selected_dummy_data$Surgery)
-    updateNumericInput(session, "Age", value = selected_dummy_data$Age)
-    updateRadioButtons(session, "Sex", selected = selected_dummy_data$Sex)
-    updateRadioButtons(session, "Race", selected = selected_dummy_data$Race)
+    updateRadioButtons(session, "First_malig", selected = demo_data$First_malig)
+    updateNumericInput(session, "Size", value = demo_data$Size)
+    updateNumericInput(session, "No_of_LN", value = demo_data$No_of_LN)
+    updateNumericInput(session, "No_of_posLN", value = demo_data$No_of_posLN)
+    updateSelectInput(session, "Histology", selected = demo_data$Histology)
+    updateRadioButtons(session, "HER2", selected = demo_data$HER2)
+    updateRadioButtons(session, "ESR1", selected = demo_data$ESR1)
+    updateRadioButtons(session, "PGR", selected = demo_data$PGR)
+    updateSelectInput(session, "Stage", selected = demo_data$Stage)
+    updateSelectInput(session, "Grade", selected = demo_data$Grade)
+    updateSelectInput(session, "T", selected = demo_data$T)
+    updateSelectInput(session, "M", selected = demo_data$M)
+    updateRadioButtons(session, "Surgery", selected = demo_data$Surgery)
+    updateNumericInput(session, "Age", value = demo_data$Age)
+    updateRadioButtons(session, "Sex", selected = demo_data$Sex)
+    updateRadioButtons(session, "Race", selected = demo_data$Race)
   })
 }
-
 
 
 ##################Create the shiny app###########################
