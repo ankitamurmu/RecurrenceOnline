@@ -42,6 +42,7 @@ ui <- fluidPage(
     align-items: center;
     color: #fff; /* Text color */
     height: 60px; /* Height of the header */
+    margin-bottom: 20px; /* Add space below the header */
     }
     .header-content {
     display: flex;
@@ -88,10 +89,7 @@ ui <- fluidPage(
     background-color: #337ab7; /* Background color of the footer bar */
     border-color: #2e6da4;
     }
-    .footer-with-bar p,
-    .footer-without-bar p {
-    margin: 0;
-    }
+
     /* Adjustments for radio buttons and their labels */
     .radio-inline label,
     .radio label {
@@ -105,6 +103,7 @@ ui <- fluidPage(
     .action-buttons {
     text-align: center; /* Center-align the action buttons */
     }
+
     "))
   ),
   
