@@ -31,7 +31,6 @@ current_year <- format(Sys.Date(), "%Y")
 #define user interface
 
 ui <- fluidPage(
-  #theme = bs_theme(version = 5, bootswatch = "yeti"), 
   
   # Custom CSS for input elements and layout
   tags$head(
