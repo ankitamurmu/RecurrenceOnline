@@ -1,5 +1,4 @@
 library(shiny)
-library(shinythemes)
 library(shinybusy) #add spinner/gif/progress bar when server is busy
 library(ggplot2)  # For plotting
 library(h2o)
@@ -103,6 +102,13 @@ ui <- fluidPage(
     .action-buttons {
     text-align: center; /* Center-align the action buttons */
     }
+    /* Red asterisk for mandatory fields */
+    .mandatory-field::after {
+    content: '*';
+    color: red;
+    margin-right: 5px;
+    font-size: 18px; /* Adjust asterisk size */
+    }
 
     "))
   ),
@@ -159,15 +165,15 @@ ui <- fluidPage(
             radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Male", "Female"), selected = character(0), inline = TRUE),
             radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = character(0), inline = TRUE),
             radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = character(0)),
-            numericInput("Size", HTML("<span style='font-size: 13px;'>Tumor Size<br><small><i>(in mm)</i></small></span>"), "")
+            numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor Size</span><br><small><i>(in mm)</i></small></span>"), "")
           )
         ),
         column(
           width = 4,
           card(
-            numericInput("No_of_LN", HTML("<span style='font-size: 13px;'>Lymph nodes investigated</span>"), ""),
-            numericInput("No_of_posLN", HTML("<span style='font-size: 13px;'>Positive lymph nodes</span>"), ""),
-            selectInput("Histology", HTML("<span style='font-size: 13px;'>Histology</span>"), choices = c("Select", "Infiltrating duct carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
+            numericInput("No_of_LN", HTML("<span class='mandatory-field' id='ln_investigated_label'>Lymph nodes investigated</span>"), ""),
+            numericInput("No_of_posLN", HTML("<span class='mandatory-field' id='pos_ln_label'>Positive lymph nodes</span>"), ""),
+            selectInput("Histology", HTML("<span style='font-size: 13px;'>Histology</span>"), choices = c("Infiltrating duct carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
             radioButtons("HER2", HTML("<span style='font-size: 13px;'>HER2 Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
             radioButtons("ESR1", HTML("<span style='font-size: 13px;'>Estrogen Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
             radioButtons("PGR", HTML("<span style='font-size: 13px;'>Progesterone Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0))
@@ -211,6 +217,7 @@ ui <- fluidPage(
                          color = "#112446",
                          position = "bottom-right")
       )
+      
     )
   ),
   
