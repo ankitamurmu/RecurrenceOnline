@@ -148,38 +148,34 @@ ui <- fluidPage(
   # Main layout
   sidebarLayout(
     sidebarPanel(
-      width = 8, # Adjust width as needed for sidebar
+      width = 6, # Adjust width as needed for sidebar
       # Input fields within the sidebarPanel
       fluidRow(tags$style("[type = 'number'] {font-size:10px}"), #font size of numeric input values
         column(
-          width = 3,
+          width = 4,
           card(
             radioButtons("First_malig", HTML("<span style='font-size: 13px;'>Is this the first malignancy?</span>"), choices = c("Yes", "No", "NA"), inline = TRUE, selected = character(0)),
             numericInput("Age", HTML("<span style='font-size: 13px;'>Age at diagnosis<br><small><i>(between 18 and 100)</i></small></span>"), value = 0, min = 18, max = 100),
             radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Male", "Female"), selected = character(0), inline = TRUE),
             radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = character(0), inline = TRUE),
-            radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = character(0))
+            radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = character(0)),
+            numericInput("Size", HTML("<span style='font-size: 13px;'>Tumor Size<br><small><i>(in mm)</i></small></span>"), "")
           )
         ),
         column(
-          width = 3,
+          width = 4,
           card(
-            numericInput("Size", HTML("<span style='font-size: 13px;'>Tumor Size<br><small><i>(in mm)</i></small></span>"), ""),
             numericInput("No_of_LN", HTML("<span style='font-size: 13px;'>Lymph nodes investigated</span>"), ""),
-            numericInput("No_of_posLN", HTML("<span style='font-size: 13px;'>Positive lymph nodes</span>"), "")
-          )
-        ),
-        column(
-          width = 3,
-          card(
+            numericInput("No_of_posLN", HTML("<span style='font-size: 13px;'>Positive lymph nodes</span>"), ""),
             selectInput("Histology", HTML("<span style='font-size: 13px;'>Histology</span>"), choices = c("Select", "Infiltrating duct carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
             radioButtons("HER2", HTML("<span style='font-size: 13px;'>HER2 Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
             radioButtons("ESR1", HTML("<span style='font-size: 13px;'>Estrogen Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
             radioButtons("PGR", HTML("<span style='font-size: 13px;'>Progesterone Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0))
+
           )
         ),
         column(
-          width = 3,
+          width = 4,
           card(
             radioButtons("Stage", HTML("<span style='font-size: 13px;'>Stage</span>"), choices = c("1", "2", "3", "4"), inline = TRUE, selected = character(0)),
             radioButtons("Grade", HTML("<span style='font-size: 13px;'>Grade</span>"), choices = c("I", "II", "III", "IV"), inline = TRUE, selected = character(0)),
@@ -206,22 +202,16 @@ ui <- fluidPage(
       )
     ),
     
-    # No main panel to display results separately
-    #mainPanel(width = 0)
-    
     mainPanel(
-      add_busy_spinner(spin = "fading-circle", 
-                       color = "#112446",
-                       position = "bottom-right"),
-      width = 4,
-      # Results/output panel
+      width = 6,
       tags$div(
-        style = "height: 60%; width: 80%",
-        #h3("Results will appear here", style = "font-size: 30px; text-align: center;"),
-        plotOutput("barplot")
+        style = "margin-left: 20px; height: 60%; width: 80%",  # Add margin to top of the result output
+        plotOutput("barplot"),
+        add_busy_spinner(spin = "fading-circle", 
+                         color = "#112446",
+                         position = "bottom-right")
       )
     )
-    
   ),
   
   # Footer
@@ -313,11 +303,6 @@ server <- function(input, output, session) {
   # Render bar plot for predictions
   output$barplot <- renderPlot({
     df <- datasetInput()
-    
-    if (nrow(df) == 0) {
-      return(NULL)  # No data to plot
-    }
-    
     ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
       geom_bar(stat = "identity", width = 0.5, show.legend = FALSE) +
       geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
@@ -328,10 +313,10 @@ server <- function(input, output, session) {
       scale_y_continuous(labels = scales::percent, limits = c(0, 1))+
       theme(
         plot.title = element_text(size = 20, hjust = 0.5),  # Change title size and adjust it to center
-        axis.text.x = element_text(size = 13),  # Change x-axis text size
-        axis.text.y = element_text(size = 13),  # Change y-axis text size
-        axis.title.x = element_text(size = 13), # Change x-axis title size
-        axis.title.y = element_text(size = 13)  # Change y-axis title size
+        axis.text.x = element_text(size = 16),  # Change x-axis text size
+        axis.text.y = element_text(size = 16),  # Change y-axis text size
+        axis.title.x = element_text(size = 16), # Change x-axis title size
+        axis.title.y = element_text(size = 16)  # Change y-axis title size
       )
   })
   
@@ -420,6 +405,8 @@ server <- function(input, output, session) {
     updateRadioButtons(session, "Sex", selected = demo_data$Sex)
     updateRadioButtons(session, "Race", selected = demo_data$Race)
   })
+
+  
 }
 
 
