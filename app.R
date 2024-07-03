@@ -124,7 +124,7 @@ ui <- fluidPage(
       tags$div(
         class = "header-text",
         tags$h2("Recurrence Online", class = "header-title"),
-        tags$i("Predict the Benefit from Chemotherapy", class = "header-subtitle")
+        tags$i("Predict the Benefit from Chemotherapy in Breast Cancer", class = "header-subtitle")
       )
     ),
     # External link button aligned to the right
@@ -162,33 +162,34 @@ ui <- fluidPage(
                column(
                  width = 4,
                  card(
-                   radioButtons("First_malig", HTML("<span style='font-size: 13px;'>Is this the first malignancy?</span>"), choices = c("Yes", "No", "NA"), inline = TRUE, selected = character(0)),
-                   numericInput("Age", HTML("<span style='font-size: 13px;'>Age at diagnosis<br><small><i>(between 18 and 100)</i></small></span>"), value = 0, min = 18, max = 100),
-                   radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Male", "Female"), selected = character(0), inline = TRUE),
-                   radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = character(0), inline = TRUE),
-                   radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = character(0)),
-                   numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor Size</span><br><small><i>(in mm)</i></small></span>"), "")
+                   radioButtons("First_malig", HTML("<span style='font-size: 13px;'>Is this the first malignancy?</span>"), choices = c("Yes", "No", "NA"), selected = "Yes", inline = TRUE),
+                   sliderInput("Age", HTML("<span style='font-size: 13px;'>Age at diagnosis (18-100)</span>"), 
+                               value = 50, min = 18, max = 100, step = 1, ticks = FALSE),
+                   radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Male", "Female"), selected = "Female", inline = TRUE),
+                   radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = "White", inline = TRUE),
+                   radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = "Yes"),
+                   numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor Size (mm)</span>"), "")
                  )
                ),
                column(
                  width = 4,
                  card(
-                   numericInput("No_of_LN", HTML("<span class='mandatory-field' id='ln_investigated_label'>Lymph nodes investigated</span>"), ""),
-                   numericInput("No_of_posLN", HTML("<span class='mandatory-field' id='pos_ln_label'>Positive lymph nodes</span>"), ""),
-                   selectInput("Histology", HTML("<span style='font-size: 13px;'>Histology</span>"), choices = c("", "Infiltrating duct carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
-                   radioButtons("HER2", HTML("<span style='font-size: 13px;'>HER2 Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
-                   radioButtons("ESR1", HTML("<span style='font-size: 13px;'>Estrogen Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0)),
-                   radioButtons("PGR", HTML("<span style='font-size: 13px;'>Progesterone Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), inline = TRUE, selected = character(0))
+                   numericInput("No_of_LN", HTML("<span style='font-size: 13px' class='mandatory-field' id='ln_investigated_label'>Lymph nodes investigated</span>"), ""),
+                   numericInput("No_of_posLN", HTML("<span style='font-size: 13px' class='mandatory-field' id='pos_ln_label'>Positive lymph nodes</span>"), ""),
+                   radioButtons("HER2", HTML("<span style='font-size: 13px;'>HER2 Status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
+                   radioButtons("ESR1", HTML("<span style='font-size: 13px;'>Estrogen Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
+                   radioButtons("PGR", HTML("<span style='font-size: 13px;'>Progesterone Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE)
                    
                  )
                ),
                column(
                  width = 4,
                  card(
-                   radioButtons("Stage", HTML("<span style='font-size: 13px;'>Stage</span>"), choices = c("1", "2", "3", "4"), inline = TRUE, selected = character(0)),
-                   radioButtons("Grade", HTML("<span style='font-size: 13px;'>Grade</span>"), choices = c("I", "II", "III", "IV"), inline = TRUE, selected = character(0)),
-                   radioButtons("T", HTML("<span style='font-size: 13px;'>T</span>"), choices = c("1", "2", "3", "4"), inline = TRUE, selected = character(0)),
-                   radioButtons("M", HTML("<span style='font-size: 13px;'>M</span>"), choices = c("0", "1"), inline = TRUE, selected = character(0))
+                   selectInput("Histology", HTML("<span class='mandatory-field' id='histology_label' style='font-size: 13px;'>Histology</span>"), choices = c("", "Infiltrating duct carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
+                   radioButtons("Stage", HTML("<span style='font-size: 13px;'>Stage</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE, selected = "NA"),
+                   radioButtons("Grade", HTML("<span style='font-size: 13px;'>Grade</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE,selected = "NA"),
+                   radioButtons("T", HTML("<span style='font-size: 13px;'>T</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE,selected = "NA"),
+                   radioButtons("M", HTML("<span style='font-size: 13px;'>M</span>"), choices = c("0", "1","NA"), inline = TRUE, selected = "0")
                  )
                )
       ),
@@ -250,7 +251,7 @@ server <- function(input, output, session) {
     HER2 = c("Positive" = 1, "Negative" = 0, "NA" = NA),
     ESR1 = c("Positive" = 1, "Negative" = 0, "NA" = NA),
     PGR = c("Positive" = 1, "Negative" = 0, "NA" = NA),
-    Grade = c("I" = 1, "II" = 2, "III" = 3, "IV" = 4),
+    Grade = c("1" = 1, "2" = 2, "3" = 3, "4" = 4, "NA" = NA),
     First_malig = c("Yes" = 1, "No" = 0, "NA" = NA),
     Sex = c("Male" = 1, "Female" = 0),
     Race = c("White" = 1, "Black" = 2, "Asian" = 3),
@@ -262,11 +263,8 @@ server <- function(input, output, session) {
     
     # Using validate and need to ensure that required fields are not missing or NA
     validate(
-      need(input$No_of_posLN != "" && (input$No_of_LN) != "" && (input$Size) != "" &&
-             (input$First_malig) != "" && (input$Age) != "" && (input$Sex) != "" &&
-             (input$Race) != "" && (input$Surgery) != "" && (input$HER2) != "" &&
-             (input$ESR1) != "" && (input$PGR) != "" && (input$Stage) != "" && (input$Histology) != "" &&
-             (input$Grade) != "" && (input$T) != "" && (input$M) != "","All fields are required!")
+      need(input$No_of_posLN != "" && (input$No_of_LN) != "" && (input$Size) != "" && (input$Histology) != "",
+            "All marked fields are required!")
     )
     
     # Convert inputs to a data frame
@@ -321,10 +319,6 @@ server <- function(input, output, session) {
   # Render bar plot for predictions
   output$barplot <- renderPlot({
     df <- datasetInput()
-    if (is.null(df)) {
-      plot.new()
-      text(0.5, 0.5, "No valid data provided for plotting.", cex = 1.5)
-    } else {
       ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
         geom_bar(stat = "identity", width = 0.5, show.legend = FALSE) +
         geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
@@ -340,7 +334,6 @@ server <- function(input, output, session) {
           axis.title.x = element_text(size = 16), # Change x-axis title size
           axis.title.y = element_text(size = 16)  # Change y-axis title size
         )
-    }
   })
   
   
@@ -378,22 +371,22 @@ server <- function(input, output, session) {
   demo_data_list <- list(
     list(
       First_malig = "No", Size = 19, No_of_LN = 19, No_of_posLN = 1, Histology = "Infiltrating duct carcinoma",
-      HER2 = "NA", ESR1 = "NA", PGR = "NA", Stage = 2, Grade = "I",
+      HER2 = "NA", ESR1 = "NA", PGR = "NA", Stage = 2, Grade = "1",
       T = 1, M = 0, Surgery = "Yes", Age = 71, Sex = "Female", Race = "White"
     ),
     list(
       First_malig = "Yes", Size = 12, No_of_LN = 1, No_of_posLN = 0, Histology = "Lobular carcinoma",
-      HER2 = "NA", ESR1 = "Positive", PGR = "Positive", Stage = 1, Grade = "II",
+      HER2 = "NA", ESR1 = "Positive", PGR = "Positive", Stage = 1, Grade = "2",
       T = 1, M = 0, Surgery = "Yes", Age = 65, Sex = "Female", Race = "White"
     ),
     list(
       First_malig = "Yes", Size = 150, No_of_LN = 15, No_of_posLN = 4, Histology = "Mucinous adenocarcinoma",
-      HER2 = "Positive", ESR1 = "Positive", PGR = "NA", Stage = 3, Grade = "III",
+      HER2 = "Positive", ESR1 = "Positive", PGR = "NA", Stage = 3, Grade = "3",
       T = 2, M = 1, Surgery = "No", Age = 59, Sex = "Male", Race = "Black"
     ),
     list(
       First_malig = "No", Size = 25, No_of_LN = 7, No_of_posLN = 1, Histology = "Tubular adenocarcinoma",
-      HER2 = "Negative", ESR1 = "Negative", PGR = "NA", Stage = 2, Grade = "I",
+      HER2 = "Negative", ESR1 = "Negative", PGR = "NA", Stage = 2, Grade = "1",
       T = 1, M = 0, Surgery = "Yes", Age = 58, Sex = "Female", Race = "Asian"
     )
   )
