@@ -3,9 +3,9 @@ library(h2o)
 # Initialize H2O
 h2o.init()
 
-setwd("D:/PhD work/SEER/Shiny app/RecurrenceOnline/nochemo_h2o_models")
+setwd("D:/PhD work/SEER/Shiny app/RecurrenceOnline/chemo_h2o_models")
 # Define file paths and load files
-file_paths <- paste0("D:/PhD work/SEER/H2O/Chemo_0_split", 1:4, ".csv")
+file_paths <- paste0("D:/PhD work/SEER/H2O/datasets/Chemo_0_split", 1:4, ".csv")
 alive_datasets <- lapply(file_paths, h2o.importFile)
 dead_dataset <- h2o.importFile("D:/PhD work/SEER/H2O/Chemo_1.csv")
 
@@ -154,8 +154,9 @@ lapply(seq_along(predictions_with_ids), function(i) {
 })
 
 ######################No chemo################################
+setwd("D:/PhD work/SEER/Shiny app/RecurrenceOnline/nochemo_h2o_models")
 # Define file paths and load files
-file_paths <- paste0("D:/PhD work/SEER/H2O/NoChemo_0_split", 1:7, ".csv")
+file_paths <- paste0("D:/PhD work/SEER/H2O/datasets/NoChemo_0_split", 1:7, ".csv")
 alive_datasets <- lapply(file_paths, h2o.importFile)
 dead_dataset <- h2o.importFile("D:/PhD work/SEER/H2O/NoChemo_1.csv")
 
@@ -197,10 +198,6 @@ train_gbm_model <- function(data, predictors, response) {
 
 models <- mapply(function(data) train_gbm_model(data$merged_data, data$predictors, data$response), processed_data, SIMPLIFY = FALSE)
 
-# Save models as rds
-model_paths <- lapply(seq_along(models), function(i) {
-  h2o.saveModel(models[[i]], path = getwd(), force = TRUE, filename = paste0("nochemo_", i))
-})
 
 # Save models as h2o models
 model_paths <- lapply(seq_along(models), function(i) {
