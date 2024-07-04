@@ -3,11 +3,11 @@ library(h2o)
 # Initialize H2O
 h2o.init()
 
-setwd("D:/PhD work/SEER/Shiny app/RecurrenceOnline/chemo_h2o_models")
+
 # Define file paths and load files
 file_paths <- paste0("D:/PhD work/SEER/H2O/datasets/Chemo_0_split", 1:4, ".csv")
 alive_datasets <- lapply(file_paths, h2o.importFile)
-dead_dataset <- h2o.importFile("D:/PhD work/SEER/H2O/Chemo_1.csv")
+dead_dataset <- h2o.importFile("D:/PhD work/SEER/H2O/datasets/Chemo_1.csv")
 
 # Function to merge alive and dead datasets, and process data
 process_data <- function(alive_data, dead_data) {
@@ -138,10 +138,9 @@ predictions_with_ids <- mapply(function(processed, preds) {
   pred <- preds$p1
   
   # Combine PatientID, Bad_prognosis, and predictions
-  combined_df <- cbind(data_df$PatientID, data_df$Bad_prognosis, pred)
-  
-  # Set column names
-  colnames(combined_df) <- c("PatientID", "Bad_prognosis", "Prediction")
+  combined_df <- data.frame(PatientID = data_df$PatientID,
+                            Bad_prognosis = data_df$Bad_prognosis,
+                            Prediction = pred)
   
   # Return combined dataframe
   return(combined_df)
@@ -149,16 +148,16 @@ predictions_with_ids <- mapply(function(processed, preds) {
 
 
 # Save predictions to CSV
-lapply(seq_along(predictions_with_ids), function(i) {
-  write.csv(predictions_with_ids[[i]], paste0("Chemo_pred_", i, ".csv"), row.names = FALSE)
-})
+for (i in seq_along(predictions_with_ids)) {
+  write.csv(predictions_with_ids[[i]], file = paste0("Chemo_pred_", i, ".csv"), row.names = FALSE)
+}
 
 ######################No chemo################################
-setwd("D:/PhD work/SEER/Shiny app/RecurrenceOnline/nochemo_h2o_models")
+
 # Define file paths and load files
 file_paths <- paste0("D:/PhD work/SEER/H2O/datasets/NoChemo_0_split", 1:7, ".csv")
 alive_datasets <- lapply(file_paths, h2o.importFile)
-dead_dataset <- h2o.importFile("D:/PhD work/SEER/H2O/NoChemo_1.csv")
+dead_dataset <- h2o.importFile("D:/PhD work/SEER/H2O/datasets/NoChemo_1.csv")
 
 # Function to merge alive and dead datasets, and process data
 process_data <- function(alive_data, dead_data) {
@@ -267,23 +266,26 @@ cv_preds <- lapply(models, function(model) {
   as.data.frame(h2o.getFrame(pred_frame_id))
 })
 
-# Extract and save cross-validation predictions
-cv_preds <- lapply(models, function(model) as.data.frame(h2o.getFrame(model@model[["cross_validation_holdout_predictions_frame_id"]][["name"]])))
-
-# Combine predictions with Patient ID and Bad_prognosis
-predictions_with_ids <- mapply(function(data, preds) {
-  data_df <- as.data.frame(data$merged_data)
-  cbind(data_df$PatientID, data_df$Bad_prognosis, cv_preds$p1)
+predictions_with_ids <- mapply(function(processed, preds) {
+  # Extracting merged data from processed_data
+  data_df <- as.data.frame(processed$merged_data)
+  
+  # Extracting predictions from preds
+  pred <- preds$p1
+  
+  # Combine PatientID, Bad_prognosis, and predictions
+  combined_df <- data.frame(PatientID = data_df$PatientID,
+                            Bad_prognosis = data_df$Bad_prognosis,
+                            Prediction = pred)
+  
+  # Return combined dataframe
+  return(combined_df)
 }, processed_data, cv_preds, SIMPLIFY = FALSE)
 
+
 # Save predictions to CSV
-lapply(seq_along(predictions_with_ids), function(i) write.csv(predictions_with_ids[[i]], paste0("NoChemo_pred_", i, ".csv")))
+for (i in seq_along(predictions_with_ids)) {
+  write.csv(predictions_with_ids[[i]], file = paste0("NoChemo_pred_", i, ".csv"), row.names = FALSE)
+}
 
 ##########################################
-#save chemo models as h2o frame
-chemo1 <- readRDS("chemo_1.rds")
-chemo1 <-as.data.frame(chemo1)
-h2o_frame_chemo1 <- as.h2o(chemo1)
-
-chemo1 <- h2o.loadModel("D:/PhD work/SEER/Shiny app/RecurrenceOnline/chemo1.rds")
-h2o.load
