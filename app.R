@@ -285,8 +285,33 @@ server <- function(input, output, session) {
       T = as.numeric(input$T),
       M = as.numeric(input$M),
       Surgery = mappings$Surgery[input$Surgery],
+      PatientID = NA,
+      Diag_year = NA,
       stringsAsFactors = FALSE
     )
+    
+    # Event handler for reset button
+    observeEvent(input$resetbutton, {
+      updateRadioButtons(session, "First_malig", selected = "Yes")
+      updateSliderInput(session, "Size", value = "")
+      updateNumericInput(session, "No_of_LN", value = "")
+      updateNumericInput(session, "No_of_posLN", value = "")
+      updateSelectInput(session, "Histology", selected = "")
+      updateRadioButtons(session, "HER2", selected = "Yes")
+      updateRadioButtons(session, "ESR1", selected = "Yes")
+      updateRadioButtons(session, "PGR", selected = "Yes")
+      updateRadioButtons(session, "Stage", selected = "NA")
+      updateRadioButtons(session, "Grade", selected = "NA")
+      updateRadioButtons(session, "T", selected = "NA")
+      updateRadioButtons(session, "M", selected = "0")
+      updateRadioButtons(session, "Surgery", selected = "Yes")
+      updateSliderInput(session, "Age", value = 50, min = 18, max = 100, step = 1)
+      updateRadioButtons(session, "Sex", selected = "Female")
+      updateRadioButtons(session, "Race", selected = "White")
+      
+      
+      
+    })
     
     # Define the model lists for prediction
     models_with_chemo <- chemo_models  # Ensure these models are preloaded
@@ -334,38 +359,10 @@ server <- function(input, output, session) {
           axis.title.x = element_text(size = 16), # Change x-axis title size
           axis.title.y = element_text(size = 16)  # Change y-axis title size
         )
+      
+
   })
   
-  
-  # Function to reset all input values
-  resetInputs <- function() {
-    updateRadioButtons(session, "First_malig", selected = character(0))
-    updateNumericInput(session, "Size", value = "")
-    updateNumericInput(session, "No_of_LN", value = "")
-    updateNumericInput(session, "No_of_posLN", value = "")
-    updateSelectInput(session, "Histology", selected = "")
-    updateRadioButtons(session, "HER2", selected = character(0))
-    updateRadioButtons(session, "ESR1", selected = character(0))
-    updateRadioButtons(session, "PGR", selected = character(0))
-    updateRadioButtons(session, "Stage", selected = character(0))
-    updateRadioButtons(session, "Grade", selected = character(0))
-    updateRadioButtons(session, "T", selected = character(0))
-    updateRadioButtons(session, "M", selected = character(0))
-    updateRadioButtons(session, "Surgery", selected = character(0))
-    updateNumericInput(session, "Age", value = 0)
-    updateRadioButtons(session, "Sex", selected = character(0))
-    updateRadioButtons(session, "Race", selected = character(0))
-    
-    # Clear the plot output
-    output$barplot <- renderPlot(NULL)
-  }
-  
-  # Event handler for reset button
-  observeEvent(input$resetbutton, {
-    resetInputs()  # Call the function to reset all inputs
-    
-    
-  })
   
   # Define multiple sets of demo data
   demo_data_list <- list(
@@ -410,7 +407,7 @@ server <- function(input, output, session) {
     updateRadioButtons(session, "T", selected = demo_data$T)
     updateRadioButtons(session, "M", selected = demo_data$M)
     updateRadioButtons(session, "Surgery", selected = demo_data$Surgery)
-    updateNumericInput(session, "Age", value = demo_data$Age)
+    updateSliderInput(session, "Age", value = demo_data$Age)
     updateRadioButtons(session, "Sex", selected = demo_data$Sex)
     updateRadioButtons(session, "Race", selected = demo_data$Race)
     
