@@ -140,8 +140,6 @@ ui <- fluidPage(
     )
   ),
   
-  #button to paper pdf
-  
   # Embed JavaScript to open the link in the system's default browser
   tags$script(HTML("
     function openExternalLink() {
@@ -189,7 +187,7 @@ ui <- fluidPage(
                    radioButtons("Stage", HTML("<span style='font-size: 13px;'>Stage</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE, selected = "NA"),
                    radioButtons("Grade", HTML("<span style='font-size: 13px;'>Grade</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE,selected = "NA"),
                    radioButtons("T", HTML("<span style='font-size: 13px;'>T</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE,selected = "NA"),
-                   radioButtons("M", HTML("<span style='font-size: 13px;'>M</span>"), choices = c("0", "1","NA"), inline = TRUE, selected = "0")
+                   radioButtons("M", HTML("<span style='font-size: 13px;'>M</span>"), choices = c("0", "1","NA"), inline = TRUE, selected = "NA")
                  )
                )
       ),
@@ -264,7 +262,7 @@ server <- function(input, output, session) {
     # Using validate and need to ensure that required fields are not missing or NA
     validate(
       need(input$No_of_posLN != "" && (input$No_of_LN) != "" && (input$Size) != "" && (input$Histology) != "",
-            "All marked fields are required!")
+           "All marked fields are required!")
     )
     
     # Convert inputs to a data frame
@@ -303,7 +301,7 @@ server <- function(input, output, session) {
       updateRadioButtons(session, "Stage", selected = "NA")
       updateRadioButtons(session, "Grade", selected = "NA")
       updateRadioButtons(session, "T", selected = "NA")
-      updateRadioButtons(session, "M", selected = "0")
+      updateRadioButtons(session, "M", selected = "NA")
       updateRadioButtons(session, "Surgery", selected = "Yes")
       updateSliderInput(session, "Age", value = 50, min = 18, max = 100, step = 1)
       updateRadioButtons(session, "Sex", selected = "Female")
@@ -344,23 +342,23 @@ server <- function(input, output, session) {
   # Render bar plot for predictions
   output$barplot <- renderPlot({
     df <- datasetInput()
-      ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
-        geom_bar(stat = "identity", width = 0.5, show.legend = FALSE) +
-        geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
-                  vjust = -0.5, color = "black", size = 6) +
-        theme_classic() +
-        labs(title = "RESULTS",
-             x = "", y = "Probability of death after 5 years (%)") +
-        scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-        theme(
-          plot.title = element_text(size = 20, hjust = 0.5),  # Change title size and adjust it to center
-          axis.text.x = element_text(size = 16),  # Change x-axis text size
-          axis.text.y = element_text(size = 16),  # Change y-axis text size
-          axis.title.x = element_text(size = 16), # Change x-axis title size
-          axis.title.y = element_text(size = 16)  # Change y-axis title size
-        )
-      
-
+    ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
+      geom_bar(stat = "identity", width = 0.5, show.legend = FALSE) +
+      geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
+                vjust = -0.5, color = "black", size = 6) +
+      theme_classic() +
+      labs(title = "RESULTS",
+           x = "", y = "Probability of death after 5 years (%)") +
+      scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+      theme(
+        plot.title = element_text(size = 20, hjust = 0.5),  # Change title size and adjust it to center
+        axis.text.x = element_text(size = 16),  # Change x-axis text size
+        axis.text.y = element_text(size = 16),  # Change y-axis text size
+        axis.title.x = element_text(size = 16), # Change x-axis title size
+        axis.title.y = element_text(size = 16)  # Change y-axis title size
+      )
+    
+    
   })
   
   
@@ -428,17 +426,4 @@ shinyApp(ui = ui, server = server)
 
 
 
-
-
-
-
-
-
-# Define server (if applicable)
-#server <- function(input, output, session) {
-# Server logic goes here
-#}
-
-# Run the Shiny app
-#shinyApp(ui, server)
 
