@@ -242,6 +242,8 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   
+
+  
   # Mappings from categorical to numerical values
   mappings <- list(
     Histology = c("Infiltrating duct carcinoma" = 1, "Lobular carcinoma" = 2,
@@ -258,12 +260,6 @@ server <- function(input, output, session) {
   
   # Reactive expression to handle input conversion and validation
   datasetInput <- eventReactive(input$submitbutton, {
-    
-    # Using validate and need to ensure that required fields are not missing or NA
-    validate(
-      need(input$No_of_posLN != "" && (input$No_of_LN) != "" && (input$Size) != "" && (input$Histology) != "",
-           "All marked fields are required!")
-    )
     
     # Convert inputs to a data frame
     data <- data.frame(
@@ -283,11 +279,74 @@ server <- function(input, output, session) {
       T = as.numeric(input$T),
       M = as.numeric(input$M),
       Surgery = mappings$Surgery[input$Surgery],
-      PatientID = NA,
       Diag_year = NA,
       stringsAsFactors = FALSE
     )
+
+  })
+  
+  # Define the model lists for prediction
+  models_with_chemo <- chemo_models  
+  models_without_chemo <- nochemo_models 
+
+  
+  # Calculate probabilities for both scenarios
+  observeEvent(input$submitbutton, {
+    # Check for missing required fields
+    if (input$No_of_posLN == "" || input$No_of_LN == "" || input$Size == "" || input$Histology == "") {
+      showNotification("All marked fields are required!", type = "error")
+      return(NULL)
+    }
     
+    data <- datasetInput()
+    
+    
+    # Function to predict probability using a list of models
+    predict_probability <- function(models, data) {
+      probabilities <- sapply(models, function(model) {
+        prediction <- h2o.predict(model, as.h2o(data))
+        as.vector(prediction$p1)
+      })
+      mean(probabilities, na.rm = TRUE)
+    }
+    
+    probability_with_chemo <- predict_probability(chemo_models, data)
+    probability_without_chemo <- predict_probability(nochemo_models, data)
+    
+    predictions <- data.frame(
+      Scenario = factor(c("Without Chemotherapy", "With Chemotherapy"), 
+                        levels = c("Without Chemotherapy", "With Chemotherapy")),
+      Probability = c(probability_without_chemo, probability_with_chemo)
+    )
+    
+    plot_data(predictions)
+  })
+  
+  # Reactive values to store plot data
+  plot_data <- reactiveVal(NULL)
+  
+  # Render bar plot for predictions
+  output$barplot <- renderPlot({
+    req(plot_data())
+    df <- plot_data()
+    ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
+      geom_bar(stat = "identity", width = 0.5, show.legend = FALSE) +
+      geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
+                vjust = -0.5, color = "black", size = 6) +
+      theme_classic() +
+      labs(title = "RESULTS",
+           x = "", y = "Probability of death after 5 years (%)") +
+      scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+      theme(
+        plot.title = element_text(size = 20, hjust = 0.5),  
+        axis.text.x = element_text(size = 16),  
+        axis.text.y = element_text(size = 16),  
+        axis.title.x = element_text(size = 16), 
+        axis.title.y = element_text(size = 16)  
+      )
+  })
+  
+  
     # Event handler for reset button
     observeEvent(input$resetbutton, {
       updateRadioButtons(session, "First_malig", selected = "Yes")
@@ -307,60 +366,10 @@ server <- function(input, output, session) {
       updateRadioButtons(session, "Sex", selected = "Female")
       updateRadioButtons(session, "Race", selected = "White")
       
-      
+      plot_data(NULL)
       
     })
-    
-    # Define the model lists for prediction
-    models_with_chemo <- chemo_models  # Ensure these models are preloaded
-    models_without_chemo <- nochemo_models  # Ensure these models are preloaded
-    
-    # Function to predict probability using a list of models
-    predict_probability <- function(models, data) {
-      probabilities <- sapply(models, function(model) {
-        prediction <- h2o.predict(model, as.h2o(data))
-        # the prediction returns a column 'p1' for the probability of death
-        as.vector(prediction$p1)
-      })
-      mean(probabilities, na.rm = TRUE)  # Return the average probability across models, ignoring NA values
-    }
-    
-    # Calculate probabilities for both scenarios
-    probability_with_chemo <- predict_probability(models_with_chemo, data)
-    probability_without_chemo <- predict_probability(models_without_chemo, data)
-    
-    # Create a data frame for the predictions
-    predictions <- data.frame(
-      Scenario = factor(c("Without Chemotherapy", "With Chemotherapy"), 
-                        levels = c("Without Chemotherapy", "With Chemotherapy")),
-      Probability = c(probability_without_chemo, probability_with_chemo)
-    )
-    
-    predictions
-  })
-  
-  # Render bar plot for predictions
-  output$barplot <- renderPlot({
-    df <- datasetInput()
-    ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
-      geom_bar(stat = "identity", width = 0.5, show.legend = FALSE) +
-      geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
-                vjust = -0.5, color = "black", size = 6) +
-      theme_classic() +
-      labs(title = "RESULTS",
-           x = "", y = "Probability of death after 5 years (%)") +
-      scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-      theme(
-        plot.title = element_text(size = 20, hjust = 0.5),  # Change title size and adjust it to center
-        axis.text.x = element_text(size = 16),  # Change x-axis text size
-        axis.text.y = element_text(size = 16),  # Change y-axis text size
-        axis.title.x = element_text(size = 16), # Change x-axis title size
-        axis.title.y = element_text(size = 16)  # Change y-axis title size
-      )
-    
-    
-  })
-  
+      
   
   # Define multiple sets of demo data
   demo_data_list <- list(
