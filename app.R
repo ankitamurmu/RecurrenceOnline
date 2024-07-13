@@ -3,7 +3,7 @@ library(shinybusy) #add spinner/gif/progress bar when server is busy
 library(ggplot2)  # For plotting
 library(h2o)
 h2o.init() # run h2o cluster
-library(bslib)  # Import bslib library for defining custom themes
+#library(bslib)  # Import bslib library for defining custom themes
 
 
 # Load models
@@ -22,7 +22,6 @@ for (i in 1:7) {
 
 #chemo_models <- h2o.loadModel("D:/PhD work/SEER/Shiny app/RecurrenceOnline/chemo_1")
 ############################UI#####################################################
-#add custom theme 
 
 # Get current year dynamically for the page
 current_year <- format(Sys.Date(), "%Y")
@@ -108,9 +107,6 @@ ui <- fluidPage(
     margin-right: 5px;
     font-size: 18px; /* Adjust asterisk size */
     }
-    .shiny-output-error-validation {
-    color: red;
-    }
 
     "))
   ),
@@ -161,19 +157,19 @@ ui <- fluidPage(
                  width = 4,
                  card(
                    radioButtons("First_malig", HTML("<span style='font-size: 13px;'>Is this the first malignancy?</span>"), choices = c("Yes", "No", "NA"), selected = "Yes", inline = TRUE),
-                   sliderInput("Age", HTML("<span style='font-size: 13px;'>Age at diagnosis (18-100)</span>"), 
-                               value = 50, min = 18, max = 100, step = 1, ticks = FALSE),
+                   sliderInput("Age", HTML("<span style='font-size: 13px' class = 'mandatory-field' id = 'age'>Age at diagnosis (18-100)</span>"), 
+                               value = 65, min = 18, max = 100, step = 1, ticks = FALSE),
                    radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Male", "Female"), selected = "Female", inline = TRUE),
                    radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = "White", inline = TRUE),
                    radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = "Yes"),
-                   numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor Size (mm)</span>"), "")
+                   numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor Size (mm)</span>"), min = 0, max = 989, "")
                  )
                ),
                column(
                  width = 4,
                  card(
-                   numericInput("No_of_LN", HTML("<span style='font-size: 13px' class='mandatory-field' id='ln_investigated_label'>Lymph nodes investigated</span>"), ""),
-                   numericInput("No_of_posLN", HTML("<span style='font-size: 13px' class='mandatory-field' id='pos_ln_label'>Positive lymph nodes</span>"), ""),
+                   numericInput("No_of_LN", HTML("<span style='font-size: 13px' class='mandatory-field' id='ln_investigated_label'>Lymph nodes investigated</span>"), min = 0, max = 90, ""),
+                   numericInput("No_of_posLN", HTML("<span style='font-size: 13px' class='mandatory-field' id='pos_ln_label'>Positive lymph nodes</span>"), min = 0, max = 90, ""),
                    radioButtons("HER2", HTML("<span style='font-size: 13px;'>HER2 Status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
                    radioButtons("ESR1", HTML("<span style='font-size: 13px;'>Estrogen Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
                    radioButtons("PGR", HTML("<span style='font-size: 13px;'>Progesterone Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE)
@@ -183,7 +179,8 @@ ui <- fluidPage(
                column(
                  width = 4,
                  card(
-                   selectInput("Histology", HTML("<span class='mandatory-field' id='histology_label' style='font-size: 13px;'>Histology</span>"), choices = c("", "Infiltrating duct carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
+                   selectInput("Histology", HTML("<span style='font-size: 13px' class='mandatory-field' id='histology'>Histology</span>"), choices = c("Infiltrating duct carcinoma", "Lobular carcinoma", 
+                                                                                                                 "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others"), selected = "Infiltrating duct carcinoma", selectize = FALSE),
                    radioButtons("Stage", HTML("<span style='font-size: 13px;'>Stage</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE, selected = "NA"),
                    radioButtons("Grade", HTML("<span style='font-size: 13px;'>Grade</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE,selected = "NA"),
                    radioButtons("T", HTML("<span style='font-size: 13px;'>T</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE,selected = "NA"),
@@ -191,7 +188,6 @@ ui <- fluidPage(
                  )
                )
       ),
-      
       
       # Action buttons placed below the input fields
       fluidRow(
@@ -214,9 +210,12 @@ ui <- fluidPage(
       tags$div(
         style = "margin-left: 20px; height: 60%; width: 80%",  # Add margin to top of the result output
         plotOutput("barplot"),
+        uiOutput("conclusion_text"), # Placeholder for dynamic conclusion text
         add_busy_spinner(spin = "fading-circle", 
                          color = "#112446",
-                         position = "bottom-right")
+                         position = "bottom-right"),
+        downloadButton("downloadData", "Download Report as PDF")
+        
       )
       
     )
@@ -242,8 +241,6 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   
-
-  
   # Mappings from categorical to numerical values
   mappings <- list(
     Histology = c("Infiltrating duct carcinoma" = 1, "Lobular carcinoma" = 2,
@@ -263,6 +260,7 @@ server <- function(input, output, session) {
     
     # Convert inputs to a data frame
     data <- data.frame(
+      PatientID = NA,
       Age = as.numeric(input$Age),
       Sex = mappings$Sex[input$Sex],
       Race = mappings$Race[input$Race],
@@ -288,18 +286,18 @@ server <- function(input, output, session) {
   # Define the model lists for prediction
   models_with_chemo <- chemo_models  
   models_without_chemo <- nochemo_models 
-
   
-  # Calculate probabilities for both scenarios
+  # Variables to hold probabilities
+  probability_with_chemo <- reactiveVal(NULL)
+  probability_without_chemo <- reactiveVal(NULL)
+  
+  # Variable to store plot data
+  plot_data <- reactiveVal(NULL)
+
+  # Inside observeEvent for submit button
   observeEvent(input$submitbutton, {
-    # Check for missing required fields
-    if (input$No_of_posLN == "" || input$No_of_LN == "" || input$Size == "" || input$Histology == "") {
-      showNotification("All marked fields are required!", type = "error")
-      return(NULL)
-    }
     
     data <- datasetInput()
-    
     
     # Function to predict probability using a list of models
     predict_probability <- function(models, data) {
@@ -310,20 +308,20 @@ server <- function(input, output, session) {
       mean(probabilities, na.rm = TRUE)
     }
     
-    probability_with_chemo <- predict_probability(chemo_models, data)
-    probability_without_chemo <- predict_probability(nochemo_models, data)
+    # Calculate probabilities for both scenarios
+    probability_with_chemo(predict_probability(chemo_models, data))
+    probability_without_chemo(predict_probability(nochemo_models, data))
     
     predictions <- data.frame(
       Scenario = factor(c("Without Chemotherapy", "With Chemotherapy"), 
                         levels = c("Without Chemotherapy", "With Chemotherapy")),
-      Probability = c(probability_without_chemo, probability_with_chemo)
+      Probability = c(probability_without_chemo(), probability_with_chemo())
     )
     
     plot_data(predictions)
   })
   
-  # Reactive values to store plot data
-  plot_data <- reactiveVal(NULL)
+
   
   # Render bar plot for predictions
   output$barplot <- renderPlot({
@@ -346,14 +344,42 @@ server <- function(input, output, session) {
       )
   })
   
-  
+  # Render conclusion text below the bar plot
+  output$conclusion_text <- renderUI({
+    req(probability_with_chemo(), probability_without_chemo())
+    
+    reduction <- round((probability_without_chemo() - probability_with_chemo()) * 100, 1)
+    with_chemo <- round(probability_with_chemo() * 100, 1)
+    without_chemo <- round(probability_without_chemo() * 100, 1)
+    
+    if (probability_with_chemo() < probability_without_chemo()) {
+      HTML(paste(
+        "CONCLUSION:", "<br>",
+        "• The Gradient Boosting algorithm is used to predict the benefit of chemotherapy", "<br>",
+        "• This analysis is based on 282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy", "<br>",
+        "• Probability of death after 5 years with chemotherapy is", with_chemo, "%<br>",
+        "• Probability of death after 5 years without chemotherapy is", without_chemo, "%<br>",
+        "• Chemotherapy reduced the chance of death by", reduction, "%<br>"
+      ))
+    }else {
+      HTML(paste(
+        "CONCLUSION:", "<br>",
+        "• The Gradient Boosting algorithm is used to predict the benefit of chemotherapy", "<br>",
+        "• This analysis is based on 282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy", "<br>",
+        "• Probability of death after 5 years with chemotherapy is", with_chemo, "%<br>",
+        "• Probability of death after 5 years without chemotherapy is", without_chemo, "%<br>",
+        "• Chemotherapy reduced the chance of death by", reduction, "%<br>"
+      ))
+    } 
+  })
+
     # Event handler for reset button
     observeEvent(input$resetbutton, {
       updateRadioButtons(session, "First_malig", selected = "Yes")
       updateSliderInput(session, "Size", value = "")
       updateNumericInput(session, "No_of_LN", value = "")
       updateNumericInput(session, "No_of_posLN", value = "")
-      updateSelectInput(session, "Histology", selected = "")
+      updateSelectInput(session, "Histology", selected = "Infiltrating duct carcinoma")
       updateRadioButtons(session, "HER2", selected = "Yes")
       updateRadioButtons(session, "ESR1", selected = "Yes")
       updateRadioButtons(session, "PGR", selected = "Yes")
@@ -366,9 +392,13 @@ server <- function(input, output, session) {
       updateRadioButtons(session, "Sex", selected = "Female")
       updateRadioButtons(session, "Race", selected = "White")
       
+      # Clear the plot and reset reactive values
       plot_data(NULL)
       
-    })
+      probability_with_chemo(NULL)
+      probability_without_chemo(NULL)
+      
+      })
       
   
   # Define multiple sets of demo data
@@ -420,6 +450,14 @@ server <- function(input, output, session) {
     
   })
   
+  output$downloadData <- downloadHandler(
+       filename = function() {
+         paste('Report-', Sys.Date(), '.pdf')
+       },
+       content = function(con) {
+         write.csv(data, con)
+       }
+     )
   
   # Open the old recurrence online platform
   observeEvent(input$open_external, {
