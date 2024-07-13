@@ -3,7 +3,7 @@ library(shinybusy) #add spinner/gif/progress bar when server is busy
 library(ggplot2)  # For plotting
 library(h2o)
 h2o.init() # run h2o cluster
-#library(bslib)  # Import bslib library for defining custom themes
+library(bslib)  # Import bslib library for defining custom themes
 
 
 # Load models
@@ -22,6 +22,7 @@ for (i in 1:7) {
 
 #chemo_models <- h2o.loadModel("D:/PhD work/SEER/Shiny app/RecurrenceOnline/chemo_1")
 ############################UI#####################################################
+#add custom theme 
 
 # Get current year dynamically for the page
 current_year <- format(Sys.Date(), "%Y")
@@ -106,6 +107,9 @@ ui <- fluidPage(
     color: red;
     margin-right: 5px;
     font-size: 18px; /* Adjust asterisk size */
+    }
+    .shiny-output-error-validation {
+    color: red;
     }
 
     "))
@@ -258,9 +262,13 @@ server <- function(input, output, session) {
   # Reactive expression to handle input conversion and validation
   datasetInput <- eventReactive(input$submitbutton, {
     
+    # Using validate and need to ensure that required fields are not missing or NA
+    validate(
+      need(input$No_of_posLN != "" && (input$No_of_LN) != "" && (input$Size) != "", "All marked fields are required!")
+    )
+    
     # Convert inputs to a data frame
     data <- data.frame(
-      PatientID = NA,
       Age = as.numeric(input$Age),
       Sex = mappings$Sex[input$Sex],
       Race = mappings$Race[input$Race],
@@ -280,7 +288,8 @@ server <- function(input, output, session) {
       Diag_year = NA,
       stringsAsFactors = FALSE
     )
-
+    
+    
   })
   
   # Define the model lists for prediction
@@ -290,6 +299,7 @@ server <- function(input, output, session) {
   # Variables to hold probabilities
   probability_with_chemo <- reactiveVal(NULL)
   probability_without_chemo <- reactiveVal(NULL)
+  
   
   # Variable to store plot data
   plot_data <- reactiveVal(NULL)
@@ -392,14 +402,13 @@ server <- function(input, output, session) {
       updateRadioButtons(session, "Sex", selected = "Female")
       updateRadioButtons(session, "Race", selected = "White")
       
-      # Clear the plot and reset reactive values
+      #clear the reactive values
       plot_data(NULL)
-      
       probability_with_chemo(NULL)
       probability_without_chemo(NULL)
-      
+ 
       })
-      
+
   
   # Define multiple sets of demo data
   demo_data_list <- list(
