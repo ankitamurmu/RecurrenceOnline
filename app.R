@@ -4,8 +4,7 @@ library(ggplot2)  # For plotting
 library(h2o)
 h2o.init() # run h2o cluster
 library(bslib)
-library(rmarkdown)
-library(knitr)
+
 
 # Load models
 chemo_models <- list()
