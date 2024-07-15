@@ -3,8 +3,9 @@ library(shinybusy) #add spinner/gif/progress bar when server is busy
 library(ggplot2)  # For plotting
 library(h2o)
 h2o.init() # run h2o cluster
-library(bslib)  # Import bslib library for defining custom themes
-
+library(bslib)
+library(rmarkdown)
+library(knitr)
 
 # Load models
 chemo_models <- list()
@@ -22,7 +23,6 @@ for (i in 1:7) {
 
 #chemo_models <- h2o.loadModel("D:/PhD work/SEER/Shiny app/RecurrenceOnline/chemo_1")
 ############################UI#####################################################
-#add custom theme 
 
 # Get current year dynamically for the page
 current_year <- format(Sys.Date(), "%Y")
@@ -212,7 +212,7 @@ ui <- fluidPage(
     mainPanel(
       width = 6,
       tags$div(
-        style = "margin-left: 20px; height: 60%; width: 80%",  # Add margin to top of the result output
+        style = "margin-left: 20px; height: 60%; width: 92%",  # Add margin to top of the result output
         plotOutput("barplot"),
         uiOutput("conclusion_text"), # Placeholder for dynamic conclusion text
         add_busy_spinner(spin = "fading-circle", 
@@ -358,27 +358,30 @@ server <- function(input, output, session) {
   output$conclusion_text <- renderUI({
     req(probability_with_chemo(), probability_without_chemo())
     
-    reduction <- round((probability_without_chemo() - probability_with_chemo()) * 100, 1)
+    reduction <- round(((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo()) * 100, 1)
     with_chemo <- round(probability_with_chemo() * 100, 1)
     without_chemo <- round(probability_without_chemo() * 100, 1)
     
     if (probability_with_chemo() < probability_without_chemo()) {
       HTML(paste(
-        "CONCLUSION:", "<br>",
-        "• The Gradient Boosting algorithm is used to predict the benefit of chemotherapy", "<br>",
-        "• This analysis is based on 282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy", "<br>",
-        "• Probability of death after 5 years with chemotherapy is", with_chemo, "%<br>",
-        "• Probability of death after 5 years without chemotherapy is", without_chemo, "%<br>",
-        "• Chemotherapy reduced the chance of death by", reduction, "%<br>"
+        "<dl>",
+        "<strong>CONCLUSION:</strong>", "<br>",
+        "<ul>",
+        "<li>Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> patients who received chemotherapy and <strong>392,737</strong> patients who did not receive chemotherapy.</li>",
+        "<li>Probability of death after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
+        "<li>Chemotherapy reduced the risk of death by <strong>", reduction,"%</strong>. </li>",
+        "</ul>",
+        "</dl>"
       ))
     }else {
       HTML(paste(
-        "CONCLUSION:", "<br>",
-        "• The Gradient Boosting algorithm is used to predict the benefit of chemotherapy", "<br>",
-        "• This analysis is based on 282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy", "<br>",
-        "• Probability of death after 5 years with chemotherapy is", with_chemo, "%<br>",
-        "• Probability of death after 5 years without chemotherapy is", without_chemo, "%<br>",
-        "• Chemotherapy reduced the chance of death by", reduction, "%<br>"
+        "<dl>",
+        "<strong>CONCLUSION:</strong>", "<br>",
+        "<ul>",
+        "<li>Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> patients who received chemotherapy and <strong>392,737</strong> patients who did not receive chemotherapy.</li>",
+        "<li>Probability of death after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
+        "</ul>",
+        "</dl>"
       ))
     } 
   })
@@ -425,7 +428,7 @@ server <- function(input, output, session) {
     list(
       First_malig = "Yes", Size = 150, No_of_LN = 15, No_of_posLN = 4, Histology = "Mucinous adenocarcinoma",
       HER2 = "Positive", ESR1 = "Positive", PGR = "NA", Stage = 3, Grade = "3",
-      T = 2, M = 1, Surgery = "No", Age = 59, Sex = "Male", Race = "Black"
+      T = 2, M = 1, Surgery = "No", Age = 59, Sex = "Female", Race = "Black"
     ),
     list(
       First_malig = "No", Size = 25, No_of_LN = 7, No_of_posLN = 1, Histology = "Tubular adenocarcinoma",
@@ -459,14 +462,28 @@ server <- function(input, output, session) {
     
   })
   
+  
+  # The element vals will store plots and conclusion text
+  vals <- reactiveValues(barplot=NULL,
+                         cocnlusion_text=NULL)
+  
+  
   output$downloadData <- downloadHandler(
-       filename = function() {
-         paste('Report-', Sys.Date(), '.pdf')
-       },
-       content = function(con) {
-         write.csv(data, con)
-       }
-     )
+    filename = function() {"Report.pdf"},
+    content = function(file) {
+      pdf(file, onefile = TRUE)
+      
+      # Print the plot
+      print(vals$barplot)
+      
+      # Add the conclusion text
+      grid::grid.newpage()
+      grid::grid.text(vals$conclusion_text, x = 0.5, y = 0.5, just = "center")
+      
+      dev.off()
+    }
+  )
+      
   
   # Open the old recurrence online platform
   observeEvent(input$open_external, {
