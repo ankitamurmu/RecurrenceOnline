@@ -4,7 +4,9 @@ library(ggplot2)  # For plotting
 library(h2o)
 h2o.init() # run h2o cluster
 library(bslib)
-
+library(htmltools)
+library(grid)
+library(rvest)  # Load the rvest package for HTML-to-text conversion
 
 # Load models
 chemo_models <- list()
@@ -336,7 +338,7 @@ server <- function(input, output, session) {
   output$barplot <- renderPlot({
     req(plot_data())
     df <- plot_data()
-    ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
+    plot <- ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
       geom_bar(stat = "identity", width = 0.5, show.legend = FALSE) +
       geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
                 vjust = -0.5, color = "black", size = 6) +
@@ -351,6 +353,8 @@ server <- function(input, output, session) {
         axis.title.x = element_text(size = 16), 
         axis.title.y = element_text(size = 16)  
       )
+    vals$barplot <- plot  # Update reactive value
+    plot  # Return the plot
   })
   
   # Render conclusion text below the bar plot
@@ -362,7 +366,7 @@ server <- function(input, output, session) {
     without_chemo <- round(probability_without_chemo() * 100, 1)
     
     if (probability_with_chemo() < probability_without_chemo()) {
-      HTML(paste(
+      conclusion <- HTML(paste(
         "<dl>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
@@ -373,7 +377,7 @@ server <- function(input, output, session) {
         "</dl>"
       ))
     }else {
-      HTML(paste(
+      conclusion <- HTML(paste(
         "<dl>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
@@ -382,7 +386,9 @@ server <- function(input, output, session) {
         "</ul>",
         "</dl>"
       ))
-    } 
+    }
+    vals$conclusion_text <- conclusion  # Update reactive value
+    conclusion  # Return the UI element
   })
 
     # Event handler for reset button
@@ -464,20 +470,44 @@ server <- function(input, output, session) {
   
   # The element vals will store plots and conclusion text
   vals <- reactiveValues(barplot=NULL,
-                         cocnlusion_text=NULL)
+                         conclusion_text=NULL)
   
   
   output$downloadData <- downloadHandler(
     filename = function() {"Report.pdf"},
     content = function(file) {
-      pdf(file, onefile = TRUE)
+      pdf(file, onefile = TRUE, width = 8, height = 10)
       
-      # Print the plot
-      print(vals$barplot)
+      # Create a grid layout with two rows: one for the plot and one for the text
+      grid.newpage()
+      pushViewport(viewport(layout = grid.layout(2, 1, heights = unit(c(0.6, 0.4), "npc"))))
       
-      # Add the conclusion text
-      grid::grid.newpage()
-      grid::grid.text(vals$conclusion_text, x = 0.5, y = 0.5, just = "center")
+      # Print the plot from the reactive value
+      if (!is.null(vals$barplot)) {
+        print(vals$barplot, vp = viewport(layout.pos.row = 1, layout.pos.col = 1))
+      }
+      
+      # Add the conclusion text from the reactive value
+      if (!is.null(vals$conclusion_text)) {
+        # Convert HTML to plain text and format
+        html <- vals$conclusion_text
+        plain_text <- html_text(read_html(as.character(html)))
+        
+        # Manually format the text to match the HTML structure
+        conclusion_header <- "CONCLUSION:\n"
+        list_items <- c(
+          "• Gradient Boosting was employed to predict the probability of death after 5 years utilizing data",
+          "  of 282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy.",
+          paste0("• Probability of death after 5 years with chemotherapy: ", round(probability_with_chemo() * 100, 1), "%, without chemotherapy: ", round(probability_without_chemo() * 100, 1), "%."),
+          paste0("• Chemotherapy reduced the risk of death by ", round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1), "%.")
+        )
+        
+        conclusion_text <- paste(conclusion_header, paste(list_items, collapse = "\n"), sep = "\n")
+        
+        # Add the text to the second row of the layout
+        grid.text(conclusion_text, x = unit(0.1, "npc"), y = unit(0.9, "npc"), just = "left", 
+                  gp = gpar(fontsize = 10), vp = viewport(layout.pos.row = 2, layout.pos.col = 1))
+      }
       
       dev.off()
     }
