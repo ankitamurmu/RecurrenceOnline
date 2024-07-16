@@ -7,6 +7,7 @@ library(bslib)
 library(htmltools)
 library(grid)
 library(rvest)  # Load the rvest package for HTML-to-text conversion
+library(gridExtra) #to render the input data as a table in the PDF content
 
 # Load models
 chemo_models <- list()
@@ -219,6 +220,7 @@ ui <- fluidPage(
         add_busy_spinner(spin = "fading-circle", 
                          color = "#112446",
                          position = "bottom-right"),
+        textInput("patientID", NULL, "",width = "200px", placeholder = "Enter Patient Number"),
         downloadButton("downloadData", "Download Report as PDF")
         
       )
@@ -409,6 +411,7 @@ server <- function(input, output, session) {
       updateSliderInput(session, "Age", value = 50, min = 18, max = 100, step = 1)
       updateRadioButtons(session, "Sex", selected = "Female")
       updateRadioButtons(session, "Race", selected = "White")
+      updateTextInput(session, "patientID", value = "")
       
       #clear the reactive values
       plot_data(NULL)
@@ -474,44 +477,117 @@ server <- function(input, output, session) {
   
   
   output$downloadData <- downloadHandler(
-    filename = function() {"Report.pdf"},
+    filename = function() {
+      # Replace spaces with underscores for the filename
+      patient_id <- gsub(" ", "_", input$patientID)
+      paste(patient_id, "_", Sys.Date(), ".pdf", sep = "")
+    },
     content = function(file) {
-      pdf(file, onefile = TRUE, width = 8, height = 10)
+      pdf(file, onefile = TRUE, width = 8, height = 12)
       
-      # Create a grid layout with two rows: one for the plot and one for the text
+      #grid.newpage()
+
+      # Collect input labels and values
+      input_labels <- c(
+        "Is this the first malignancy?",
+        "Age at diagnosis",
+        "Sex",
+        "Race",
+        "Surgery",
+        "Tumor Size (mm)",
+        "Lymph nodes investigated",
+        "Positive lymph nodes",
+        "HER2 Status",
+        "Estrogen Receptor Status",
+        "Progesterone Receptor Status",
+        "Histology",
+        "Stage",
+        "Grade",
+        "T",
+        "M"
+      )
+      
+      input_values <- c(
+        input$First_malig,
+        input$Age,
+        input$Sex,
+        input$Race,
+        input$Surgery,
+        input$Size,
+        input$No_of_LN,
+        input$No_of_posLN,
+        input$HER2,
+        input$ESR1,
+        input$PGR,
+        input$Histology,
+        input$Stage,
+        input$Grade,
+        input$T,
+        input$M
+      )
+      
+      input_data <- data.frame(
+        Parameters = input_labels,
+        Value = input_values,
+        stringsAsFactors = FALSE
+      )
+      
+      # Create a grid layout with three rows: one for the patient ID, one for the input table, one for the plot, and one for the text
       grid.newpage()
-      pushViewport(viewport(layout = grid.layout(2, 1, heights = unit(c(0.6, 0.4), "npc"))))
+      pushViewport(viewport(layout = grid.layout(4, 1, heights = unit(c(0.1, 0.5, 0.4, 0.2), "npc"), widths = unit(1, "npc"))))
+      
+      # Print the patient ID
+      id_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
+      pushViewport(id_vp)
+      grid.text(paste("Patient ID:", input$patient_id), x = unit(0.1, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
+      popViewport()
+      
+      # Print the input table
+      table_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
+      pushViewport(table_vp)
+      grid.table(input_data, rows = NULL)
+      popViewport()
       
       # Print the plot from the reactive value
       if (!is.null(vals$barplot)) {
-        print(vals$barplot, vp = viewport(layout.pos.row = 1, layout.pos.col = 1))
+        plot_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
+        pushViewport(plot_vp)
+        df <- plot_data()
+        pdf_plot <- ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
+          geom_bar(stat = "identity", width = 0.4, show.legend = FALSE) +
+          geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
+                    vjust = -0.5, color = "black", size = 4) +  # Adjust text size
+          theme_classic() +
+          labs(x = "", y = "Probability of death after 5 years (%)") +  # Remove title
+          scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+          theme(
+            axis.text.x = element_text(size = 12),  
+            axis.text.y = element_text(size = 12),  
+            axis.title.x = element_text(size = 12), 
+            axis.title.y = element_text(size = 12)
+          )
+        print(pdf_plot, newpage = FALSE)
+        popViewport()
       }
       
-      # Add the conclusion text from the reactive value
-      if (!is.null(vals$conclusion_text)) {
-        # Convert HTML to plain text and format
-        html <- vals$conclusion_text
-        plain_text <- html_text(read_html(as.character(html)))
+      # Add the conclusion text 
+      conclusion_text <- list(
+        bquote("• Probability of death after 5 years with chemotherapy: " * .(round(probability_with_chemo() * 100, 1)) * "%, without chemotherapy: " * .(round(probability_without_chemo() * 100, 1)) * "%."),
+        bquote("• Chemotherapy reduced the risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
+      )
         
-        # Manually format the text to match the HTML structure
-        conclusion_header <- "CONCLUSION:\n"
-        list_items <- c(
-          "• Gradient Boosting was employed to predict the probability of death after 5 years utilizing data",
-          "  of 282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy.",
-          paste0("• Probability of death after 5 years with chemotherapy: ", round(probability_with_chemo() * 100, 1), "%, without chemotherapy: ", round(probability_without_chemo() * 100, 1), "%."),
-          paste0("• Chemotherapy reduced the risk of death by ", round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1), "%.")
-        )
+        # Add the text to the third row of the layout
+        text_vp <- viewport(layout.pos.row = 4, layout.pos.col = 1)
+        pushViewport(text_vp)
+        for (i in 1:length(conclusion_text)) {
+          grid.text(conclusion_text[[i]], x = unit(0.1, "npc"), y = unit(0.9 - (i - 1) * 0.1, "npc"), just = "left", 
+                    gp = gpar(fontsize = 12))
+        }
+        popViewport()
         
-        conclusion_text <- paste(conclusion_header, paste(list_items, collapse = "\n"), sep = "\n")
-        
-        # Add the text to the second row of the layout
-        grid.text(conclusion_text, x = unit(0.1, "npc"), y = unit(0.9, "npc"), just = "left", 
-                  gp = gpar(fontsize = 10), vp = viewport(layout.pos.row = 2, layout.pos.col = 1))
+        dev.off()
       }
-      
-      dev.off()
-    }
-  )
+      )
       
   
   # Open the old recurrence online platform
