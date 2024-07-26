@@ -1,5 +1,6 @@
 library(shiny)
 library(shinycssloaders)# for withspinner
+library(shinybusy)
 library(ggplot2)  # For plotting
 library(h2o)
 h2o.init() # run h2o cluster
@@ -109,9 +110,6 @@ ui <- fluidPage(
     color: red;
     margin-right: 5px;
     font-size: 18px; /* Adjust asterisk size */
-    }
-    .shiny-output-error-validation {
-    color: red;
     }
     .terms-checkbox {
       display: flex;
@@ -238,6 +236,7 @@ ui <- fluidPage(
       width = 6,
       tags$div(
         style = "margin-left: 20px; height: 60%; width: 92%",  # Add margin to top of the result output
+        tags$div(style = "color: red;", textOutput("validation_message")),
         textOutput("contents"),
         withSpinner(plotOutput("barplot",height = "400px", width = "550px")),
         uiOutput("conclusion_text"), # Placeholder for dynamic conclusion text
@@ -272,15 +271,9 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   
-  
-  observe({
-    if (!input$terms_checkbox) {
-      shinyjs::disable("submitbutton")
-      shinyjs::html("terms_error", "Please accept the Terms and Conditions to proceed!")
-    } else {
-      shinyjs::enable("submitbutton")
-      shinyjs::html("terms_error", "")  # Clear the error message
-    }
+  # Placeholder for validation messages
+  output$validation_message <- renderText({
+    ""
   })
   
   # Mappings from categorical to numerical values
@@ -300,17 +293,6 @@ server <- function(input, output, session) {
   # Reactive expression to handle input conversion and validation
   datasetInput <- eventReactive(input$submitbutton, {
 
-    # Validate that the terms checkbox is ticked
-    #validate(
-      #need(input$terms_checkbox, "Please read and accept the terms of use!")
-    #)
-
-    if (!input$terms_checkbox) {
-      shinyjs::html("terms_error", "Please accept the Terms and Conditions to proceed!")
-      return(NULL)  # Return NULL if checkbox is not ticked
-    }
-
-    
     # Convert inputs to a data frame
     data <- data.frame(
       Age = as.numeric(input$Age),
@@ -351,15 +333,23 @@ server <- function(input, output, session) {
   # Inside observeEvent for submit button
   observeEvent(input$submitbutton, {
     
-    if (!input$terms_checkbox) {
-      shinyjs::html("terms_error", "Please accept the Terms and Conditions to proceed!")
-      return(NULL)  # Exit the observer if checkbox is not ticked
-    }
-    
-    # Using validate and need to ensure that required fields are not missing or NA
+    # Validate that the terms checkbox is checked
     validate(
-      need(input$No_of_posLN != "" && (input$No_of_LN) != "" && (input$Size) != "", "All marked fields are required!")
+      need(input$terms_checkbox, {
+        output$validation_message <- renderText("Please accept the terms of use to proceed!")
+        FALSE
+      })
     )
+    
+    # Combined validation for required fields
+    validate(
+      need(input$No_of_posLN != "" && input$No_of_LN != "" && input$Size != "", {
+        output$validation_message <- renderText("All marked fields are required!")
+        FALSE
+      })
+    )
+    
+    output$validation_message <- renderText("") # Clear validation messages if validation passes
     
     show_modal_spinner(spin = "fading-circle", text = "Please Wait...")
     
@@ -475,7 +465,12 @@ server <- function(input, output, session) {
       probability_without_chemo(NULL)
       
       # Reset output text
-      output$contents <- renderText({
+      #output$contents <- renderText({
+        #"Server is ready for calculation!"
+      #})
+      
+      # Reset error message text
+      output$validation_message <- renderText({
         "Server is ready for calculation!"
       })
  
