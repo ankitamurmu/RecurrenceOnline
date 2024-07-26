@@ -1,5 +1,5 @@
 library(shiny)
-library(shinybusy) #add spinner/gif/progress bar when server is busy
+library(shinycssloaders)# for withspinner
 library(ggplot2)  # For plotting
 library(h2o)
 h2o.init() # run h2o cluster
@@ -7,7 +7,7 @@ library(bslib)
 library(htmltools)
 library(grid)
 library(rvest)  # Load the rvest package for HTML-to-text conversion
-library(gridExtra) #to render the input data as a table in the PDF content
+library(gridExtra) #for the PDF content
 
 # Load models
 chemo_models <- list()
@@ -113,6 +113,23 @@ ui <- fluidPage(
     .shiny-output-error-validation {
     color: red;
     }
+    .terms-checkbox {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 2px;
+      margin-top: -2px;
+    }
+    .terms-checkbox label {
+      font-size: 13px;
+      color: #000;
+    }
+    .terms-checkbox a {
+      color: #337ab7;
+      text-decoration: underline;
+    }
+    .terms-checkbox a:hover {
+      color: #23527c;
+    }
 
     "))
   ),
@@ -126,7 +143,7 @@ ui <- fluidPage(
       tags$div(
         class = "header-text",
         tags$h2("Recurrence Online", class = "header-title"),
-        tags$i("Predict the Benefit from Chemotherapy in Breast Cancer", class = "header-subtitle")
+        tags$h4("Predict the Benefit from Chemotherapy in Breast Cancer", class = "header-subtitle")
       )
     ),
     # External link button aligned to the right
@@ -168,7 +185,7 @@ ui <- fluidPage(
                    radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Male", "Female"), selected = "Female", inline = TRUE),
                    radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = "White", inline = TRUE),
                    radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = "Yes"),
-                   numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor Size (mm)</span>"), min = 0, max = 989, "")
+                   numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor size (mm)</span>"), min = 0, max = 989, "")
                  )
                ),
                column(
@@ -176,9 +193,9 @@ ui <- fluidPage(
                  card(
                    numericInput("No_of_LN", HTML("<span style='font-size: 13px' class='mandatory-field' id='ln_investigated_label'>Lymph nodes investigated</span>"), min = 0, max = 90, ""),
                    numericInput("No_of_posLN", HTML("<span style='font-size: 13px' class='mandatory-field' id='pos_ln_label'>Positive lymph nodes</span>"), min = 0, max = 90, ""),
-                   radioButtons("HER2", HTML("<span style='font-size: 13px;'>HER2 Status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
-                   radioButtons("ESR1", HTML("<span style='font-size: 13px;'>Estrogen Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
-                   radioButtons("PGR", HTML("<span style='font-size: 13px;'>Progesterone Receptor Status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE)
+                   radioButtons("HER2", HTML("<span style='font-size: 13px;'>HER2 status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
+                   radioButtons("ESR1", HTML("<span style='font-size: 13px;'>Estrogen receptor status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
+                   radioButtons("PGR", HTML("<span style='font-size: 13px;'>Progesterone receptor status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE)
                    
                  )
                ),
@@ -195,10 +212,16 @@ ui <- fluidPage(
                )
       ),
       
+      
       # Action buttons placed below the input fields
       fluidRow(
         column(
           width = 12,
+          tags$div(
+            class = "terms-checkbox",
+            checkboxInput("terms_checkbox", HTML("<span>Please read and accept the <a href='https://example.com/terms-of-use' target='_blank'>terms of use</a> <span class='mandatory-field'></span></span>"), value = FALSE)
+          ),
+          div(id = "terms_error"),  # Div for error message
           tags$div(
             class = "action-buttons", # Apply action-buttons class for CSS adjustments
             actionButton("submitbutton", "Submit", icon = icon("play"),
@@ -215,17 +238,18 @@ ui <- fluidPage(
       width = 6,
       tags$div(
         style = "margin-left: 20px; height: 60%; width: 92%",  # Add margin to top of the result output
-        plotOutput("barplot"),
+        textOutput("contents"),
+        withSpinner(plotOutput("barplot",height = "400px", width = "550px")),
         uiOutput("conclusion_text"), # Placeholder for dynamic conclusion text
-        add_busy_spinner(spin = "fading-circle", 
-                         color = "#112446",
-                         position = "bottom-right"),
-        textInput("patientID", NULL, "",width = "200px", placeholder = "Enter Patient Number"),
-        downloadButton("downloadData", "Download Report as PDF")
         
+        tags$div(
+          style = "display: flex; align-items: center;",
+          tags$div(style = "margin-top: 16px;", textInput("patientID", NULL, "", width = "200px", placeholder = "Enter Patient Number")),
+          tags$div(style = "margin-left: 10px;", downloadButton("downloadData", "Download Report as PDF"))
+        )
       )
-      
     )
+    
   ),
   
   # Footer
@@ -248,6 +272,17 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   
+  
+  observe({
+    if (!input$terms_checkbox) {
+      shinyjs::disable("submitbutton")
+      shinyjs::html("terms_error", "Please accept the Terms and Conditions to proceed!")
+    } else {
+      shinyjs::enable("submitbutton")
+      shinyjs::html("terms_error", "")  # Clear the error message
+    }
+  })
+  
   # Mappings from categorical to numerical values
   mappings <- list(
     Histology = c("Infiltrating duct carcinoma" = 1, "Lobular carcinoma" = 2,
@@ -264,11 +299,17 @@ server <- function(input, output, session) {
   
   # Reactive expression to handle input conversion and validation
   datasetInput <- eventReactive(input$submitbutton, {
-    
-    # Using validate and need to ensure that required fields are not missing or NA
-    validate(
-      need(input$No_of_posLN != "" && (input$No_of_LN) != "" && (input$Size) != "", "All marked fields are required!")
-    )
+
+    # Validate that the terms checkbox is ticked
+    #validate(
+      #need(input$terms_checkbox, "Please read and accept the terms of use!")
+    #)
+
+    if (!input$terms_checkbox) {
+      shinyjs::html("terms_error", "Please accept the Terms and Conditions to proceed!")
+      return(NULL)  # Return NULL if checkbox is not ticked
+    }
+
     
     # Convert inputs to a data frame
     data <- data.frame(
@@ -310,6 +351,18 @@ server <- function(input, output, session) {
   # Inside observeEvent for submit button
   observeEvent(input$submitbutton, {
     
+    if (!input$terms_checkbox) {
+      shinyjs::html("terms_error", "Please accept the Terms and Conditions to proceed!")
+      return(NULL)  # Exit the observer if checkbox is not ticked
+    }
+    
+    # Using validate and need to ensure that required fields are not missing or NA
+    validate(
+      need(input$No_of_posLN != "" && (input$No_of_LN) != "" && (input$Size) != "", "All marked fields are required!")
+    )
+    
+    show_modal_spinner(spin = "fading-circle", text = "Please Wait...")
+    
     data <- datasetInput()
     
     # Function to predict probability using a list of models
@@ -332,6 +385,7 @@ server <- function(input, output, session) {
     )
     
     plot_data(predictions)
+    remove_modal_spinner()
   })
   
 
@@ -341,19 +395,20 @@ server <- function(input, output, session) {
     req(plot_data())
     df <- plot_data()
     plot <- ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
-      geom_bar(stat = "identity", width = 0.5, show.legend = FALSE) +
+      geom_bar(stat = "identity", width = 0.2, show.legend = FALSE) +
       geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
                 vjust = -0.5, color = "black", size = 6) +
       theme_classic() +
       labs(title = "RESULTS",
            x = "", y = "Probability of death after 5 years (%)") +
       scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+      scale_fill_manual(values = c("#2ca02c", "#d62728")) +  
       theme(
-        plot.title = element_text(size = 20, hjust = 0.5),  
-        axis.text.x = element_text(size = 16),  
-        axis.text.y = element_text(size = 16),  
-        axis.title.x = element_text(size = 16), 
-        axis.title.y = element_text(size = 16)  
+        plot.title = element_text(size = 20, hjust = 0.5, color = "black"),  
+        axis.text.x = element_text(size = 16, color = "black"),  
+        axis.text.y = element_text(size = 16, color = "black"),  
+        axis.title.x = element_text(size = 16, color = "black"), 
+        axis.title.y = element_text(size = 16, color = "black")
       )
     vals$barplot <- plot  # Update reactive value
     plot  # Return the plot
@@ -374,7 +429,7 @@ server <- function(input, output, session) {
         "<ul>",
         "<li>Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> patients who received chemotherapy and <strong>392,737</strong> patients who did not receive chemotherapy.</li>",
         "<li>Probability of death after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
-        "<li>Chemotherapy reduced the risk of death by <strong>", reduction,"%</strong>. </li>",
+        "<li>Chemotherapy reduced the relative risk of death by <strong>", reduction,"%</strong>. </li>",
         "</ul>",
         "</dl>"
       ))
@@ -395,6 +450,7 @@ server <- function(input, output, session) {
 
     # Event handler for reset button
     observeEvent(input$resetbutton, {
+      updateCheckboxInput(session, "terms_checkbox", value = FALSE)
       updateRadioButtons(session, "First_malig", selected = "Yes")
       updateSliderInput(session, "Size", value = "")
       updateNumericInput(session, "No_of_LN", value = "")
@@ -408,7 +464,7 @@ server <- function(input, output, session) {
       updateRadioButtons(session, "T", selected = "NA")
       updateRadioButtons(session, "M", selected = "NA")
       updateRadioButtons(session, "Surgery", selected = "Yes")
-      updateSliderInput(session, "Age", value = 50, min = 18, max = 100, step = 1)
+      updateSliderInput(session, "Age", value = 65, min = 18, max = 100, step = 1)
       updateRadioButtons(session, "Sex", selected = "Female")
       updateRadioButtons(session, "Race", selected = "White")
       updateTextInput(session, "patientID", value = "")
@@ -417,6 +473,11 @@ server <- function(input, output, session) {
       plot_data(NULL)
       probability_with_chemo(NULL)
       probability_without_chemo(NULL)
+      
+      # Reset output text
+      output$contents <- renderText({
+        "Server is ready for calculation!"
+      })
  
       })
 
@@ -470,6 +531,14 @@ server <- function(input, output, session) {
     
   })
   
+  # Status/Output Text Box
+  output$contents <- renderText({
+    if (input$submitbutton>0) { 
+      isolate("") 
+    } else {
+      return("Server is ready for calculation!")
+    }
+  })
   
   # The element vals will store plots and conclusion text
   vals <- reactiveValues(barplot=NULL,
@@ -483,10 +552,34 @@ server <- function(input, output, session) {
       paste(patient_id, "_", Sys.Date(), ".pdf", sep = "")
     },
     content = function(file) {
-      pdf(file, onefile = TRUE, width = 8, height = 12)
+      pdf(file, onefile = TRUE, width = 10, height = 14)
       
-      #grid.newpage()
-
+      # Create a grid layout with 8 rows
+      grid.newpage()
+      pushViewport(viewport(layout = grid.layout(8, 1, heights = unit(c(0.05, 0.1, 0.1, 0.2, 0.3, 0.1, 0.1, 0.1), "npc"), widths = unit(1, "npc"))))
+      
+      # Date
+      current_date <- Sys.Date()
+      text_current_date <- format(current_date, "%B %d, %Y")
+      date_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
+      pushViewport(date_vp)
+      grid.text(text_current_date, x = unit(0.95, "npc"), y = unit(0.5, "npc"), just = "right", gp = gpar(fontsize = 10))
+      popViewport()
+      
+      # Title
+      title_text <- "Prediction of the Effect of Chemotherapy in Breast Cancer Patients"
+      title_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
+      pushViewport(title_vp)
+      grid.text(title_text, x = unit(0.5, "npc"), y = unit(0.5, "npc"), just = "center", gp = gpar(fontsize = 16, fontface = "bold"))
+      popViewport()
+      
+      # Patient ID
+      patient_id_text <- paste("Patient ID:", input$patientID)
+      patient_id_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
+      pushViewport(patient_id_vp)
+      grid.text(patient_id_text, x = unit(0.05, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14))
+      popViewport()
+      
       # Collect input labels and values
       input_labels <- c(
         "Is this the first malignancy?",
@@ -494,12 +587,12 @@ server <- function(input, output, session) {
         "Sex",
         "Race",
         "Surgery",
-        "Tumor Size (mm)",
+        "Tumor size (mm)",
         "Lymph nodes investigated",
         "Positive lymph nodes",
-        "HER2 Status",
-        "Estrogen Receptor Status",
-        "Progesterone Receptor Status",
+        "HER2 status",
+        "Estrogen receptor status",
+        "Progesterone receptor status",
         "Histology",
         "Stage",
         "Grade",
@@ -532,69 +625,82 @@ server <- function(input, output, session) {
         stringsAsFactors = FALSE
       )
       
-      # Create a grid layout with three rows: one for the patient ID, one for the input table, one for the plot, and one for the text
-      grid.newpage()
-      pushViewport(viewport(layout = grid.layout(4, 1, heights = unit(c(0.1, 0.5, 0.4, 0.2), "npc"), widths = unit(1, "npc"))))
-      
-      # Print the patient ID
-      id_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
-      pushViewport(id_vp)
-      grid.text(paste("Patient ID:", input$patient_id), x = unit(0.1, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
+      # Print the input table
+      table_vp <- viewport(layout.pos.row = 4, layout.pos.col = 1, height = unit(0.2, "npc"), width = unit(0.9, "npc"))
+      pushViewport(table_vp)
+      grid.table(input_data, rows = NULL, theme = ttheme_default(
+        core = list(fg_params = list(fontsize = 12)),
+        colhead = list(fg_params = list(fontsize = 12))
+      ))
       popViewport()
       
-      # Print the input table
-      table_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
-      pushViewport(table_vp)
-      grid.table(input_data, rows = NULL)
+      # Analysis results header
+      analysis_header <- "Analysis Results:"
+      analysis_vp <- viewport(layout.pos.row = 5, layout.pos.col = 1)
+      pushViewport(analysis_vp)
+      grid.text(analysis_header, x = unit(0.05, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14))
       popViewport()
       
       # Print the plot from the reactive value
       if (!is.null(vals$barplot)) {
-        plot_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
-        pushViewport(plot_vp)
         df <- plot_data()
         pdf_plot <- ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
-          geom_bar(stat = "identity", width = 0.4, show.legend = FALSE) +
+          geom_bar(stat = "identity", width = 0.2, show.legend = FALSE) +
           geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
-                    vjust = -0.5, color = "black", size = 4) +  # Adjust text size
+                    vjust = -0.5, color = "black", size = 6) +
           theme_classic() +
-          labs(x = "", y = "Probability of death after 5 years (%)") +  # Remove title
+          labs(title = "",
+               x = "", y = "Probability of Death After 5 Years (%)") +
           scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+          scale_fill_manual(values = c("#2ca02c", "#d62728")) +
           theme(
-            axis.text.x = element_text(size = 12),  
-            axis.text.y = element_text(size = 12),  
-            axis.title.x = element_text(size = 12), 
-            axis.title.y = element_text(size = 12)
+            axis.text.x = element_text(size = 12, color = "black"),
+            axis.text.y = element_text(size = 12, color = "black"),
+            axis.title.x = element_text(size = 12, color = "black"),
+            axis.title.y = element_text(size = 12, color = "black")
           )
+        plot_vp <- viewport(layout.pos.row = 6, layout.pos.col = 1, height = unit(0.4, "npc"))
+        pushViewport(plot_vp)
         print(pdf_plot, newpage = FALSE)
         popViewport()
       }
       
-      # Add the conclusion text 
+      # Add the conclusion text
       conclusion_text <- list(
+        "• Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of 282,185 patients",
+        "  who received chemotherapy and 392,737 patients who did not receive chemotherapy.",
         bquote("• Probability of death after 5 years with chemotherapy: " * .(round(probability_with_chemo() * 100, 1)) * "%, without chemotherapy: " * .(round(probability_without_chemo() * 100, 1)) * "%."),
-        bquote("• Chemotherapy reduced the risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
-      )
-        
-        # Add the text to the third row of the layout
-        text_vp <- viewport(layout.pos.row = 4, layout.pos.col = 1)
-        pushViewport(text_vp)
-        for (i in 1:length(conclusion_text)) {
-          grid.text(conclusion_text[[i]], x = unit(0.1, "npc"), y = unit(0.9 - (i - 1) * 0.1, "npc"), just = "left", 
-                    gp = gpar(fontsize = 12))
-        }
-        popViewport()
-        
-        dev.off()
-      }
+        bquote("• Chemotherapy reduced the relative risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
       )
       
+      # Add the text to the seventh row of the layout
+      text_vp <- viewport(layout.pos.row = 7, layout.pos.col = 1)
+      pushViewport(text_vp)
+      for (i in 1:length(conclusion_text)) {
+        grid.text(conclusion_text[[i]], x = unit(0.1, "npc"), y = unit(0.9 - (i - 1) * 0.1, "npc"), just = "left",
+                  gp = gpar(fontsize = 12))
+      }
+      popViewport()
+      
+      # Add the manuscript to be cited
+      manuscript_text <- "Manuscript to be cited"
+      manuscript_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
+      pushViewport(manuscript_vp)
+      grid.text(manuscript_text, x = unit(0.05, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 12, fontface = "italic"))
+      popViewport()
+      
+      dev.off()
+    }
+  )
+  
   
   # Open the old recurrence online platform
   observeEvent(input$open_external, {
     browseURL("https://recurrenceonline.com/")
   })
   
+  
+
 }
 
 
