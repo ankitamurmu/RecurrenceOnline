@@ -217,9 +217,9 @@ ui <- fluidPage(
           width = 12,
           tags$div(
             class = "terms-checkbox",
-            checkboxInput("terms_checkbox", HTML("<span>Please read and accept the <a href='https://example.com/terms-of-use' target='_blank'>terms of use</a> <span class='mandatory-field'></span></span>"), value = FALSE)
+            checkboxInput("terms_checkbox", HTML("<span>Please read and accept the <a href='https://recurrenceonline.com/?q=node/44' target='_blank'>terms of use</a> <span class='mandatory-field'></span></span>"), value = FALSE)
           ),
-          div(id = "terms_error"),  # Div for error message
+          #div(id = "terms_error"),  # Div for error message
           tags$div(
             class = "action-buttons", # Apply action-buttons class for CSS adjustments
             actionButton("submitbutton", "Submit", icon = icon("play"),
@@ -336,7 +336,7 @@ server <- function(input, output, session) {
     # Validate that the terms checkbox is checked
     validate(
       need(input$terms_checkbox, {
-        output$validation_message <- renderText("Please accept the terms of use to proceed!")
+        output$validation_message <- renderText("Please read and accept the terms of use to proceed!")
         FALSE
       })
     )
@@ -539,79 +539,55 @@ server <- function(input, output, session) {
   vals <- reactiveValues(barplot=NULL,
                          conclusion_text=NULL)
   
-  
+  #for download and saving as pdf files
   output$downloadData <- downloadHandler(
     filename = function() {
-      # Replace spaces with underscores for the filename
       patient_id <- gsub(" ", "_", input$patientID)
       paste(patient_id, "_", Sys.Date(), ".pdf", sep = "")
     },
     content = function(file) {
       pdf(file, onefile = TRUE, width = 10, height = 14)
       
-      # Create a grid layout with 8 rows
+      # Set up layout
       grid.newpage()
-      pushViewport(viewport(layout = grid.layout(8, 1, heights = unit(c(0.05, 0.1, 0.1, 0.2, 0.3, 0.1, 0.1, 0.1), "npc"), widths = unit(1, "npc"))))
+      pushViewport(viewport(layout = grid.layout(10, 1,
+                                                 heights = unit(c(0.05, 0.1, 0.05, 0.35, 0.05, 0.3, 0.05, 0.1, 0.05, 0.1), "npc"),widths = unit(0.7, "npc"))))
       
       # Date
       current_date <- Sys.Date()
       text_current_date <- format(current_date, "%B %d, %Y")
       date_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
       pushViewport(date_vp)
-      grid.text(text_current_date, x = unit(0.95, "npc"), y = unit(0.5, "npc"), just = "right", gp = gpar(fontsize = 10))
+      grid.text(text_current_date, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "right", gp = gpar(fontsize = 10))
       popViewport()
       
       # Title
       title_text <- "Prediction of the Effect of Chemotherapy in Breast Cancer Patients"
       title_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
       pushViewport(title_vp)
-      grid.text(title_text, x = unit(0.5, "npc"), y = unit(0.5, "npc"), just = "center", gp = gpar(fontsize = 16, fontface = "bold"))
+      grid.text(title_text, x = unit(0.5, "npc"), y = unit(0.1, "npc"), just = "center", gp = gpar(fontsize = 16, fontface = "bold"))
       popViewport()
       
       # Patient ID
       patient_id_text <- paste("Patient ID:", input$patientID)
       patient_id_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
       pushViewport(patient_id_vp)
-      grid.text(patient_id_text, x = unit(0.05, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14))
+      grid.text(patient_id_text, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 14))
       popViewport()
       
       # Collect input labels and values
       input_labels <- c(
-        "Is this the first malignancy?",
-        "Age at diagnosis",
-        "Sex",
-        "Race",
-        "Surgery",
-        "Tumor size (mm)",
-        "Lymph nodes investigated",
-        "Positive lymph nodes",
-        "HER2 status",
-        "Estrogen receptor status",
-        "Progesterone receptor status",
-        "Histology",
-        "Stage",
-        "Grade",
-        "T",
-        "M"
+        "Is this the first malignancy?", "Age at diagnosis", "Sex", "Race", "Surgery",
+        "Tumor size (mm)", "Lymph nodes investigated", "Positive lymph nodes",
+        "HER2 status", "Estrogen receptor status", "Progesterone receptor status",
+        "Histology", "Stage", "Grade", "T", "M"
       )
       
       input_values <- c(
-        input$First_malig,
-        input$Age,
-        input$Sex,
-        input$Race,
-        input$Surgery,
-        input$Size,
-        input$No_of_LN,
-        input$No_of_posLN,
-        input$HER2,
-        input$ESR1,
-        input$PGR,
-        input$Histology,
-        input$Stage,
-        input$Grade,
-        input$T,
-        input$M
+        input$First_malig, input$Age, input$Sex, input$Race, input$Surgery,
+        input$Size, input$No_of_LN, input$No_of_posLN,
+        input$HER2, input$ESR1, input$PGR,
+        input$Histology, input$Stage, input$Grade, input$T, input$M
       )
       
       input_data <- data.frame(
@@ -620,32 +596,39 @@ server <- function(input, output, session) {
         stringsAsFactors = FALSE
       )
       
+      # Define a custom theme to control table appearance
+      custom_theme <- ttheme_default(
+        core = list(
+          fg_params = list(fontsize = 10),  # Adjust font size if needed
+          padding = unit(c(4.5, 4.5), "mm")    # Adjust padding if needed
+        ),
+        colhead = list(
+          fg_params = list(fontsize = 10)   # Adjust font size if needed
+        )
+      )
+      
       # Print the input table
-      table_vp <- viewport(layout.pos.row = 4, layout.pos.col = 1, height = unit(0.2, "npc"), width = unit(0.9, "npc"))
+      table_vp <- viewport(layout.pos.row = 4, layout.pos.col = 1)
       pushViewport(table_vp)
-      grid.table(input_data, rows = NULL, theme = ttheme_default(
-        core = list(fg_params = list(fontsize = 12)),
-        colhead = list(fg_params = list(fontsize = 12))
-      ))
+      grid.table(input_data, rows = NULL, theme = custom_theme)
       popViewport()
       
       # Analysis results header
       analysis_header <- "Analysis Results:"
       analysis_vp <- viewport(layout.pos.row = 5, layout.pos.col = 1)
       pushViewport(analysis_vp)
-      grid.text(analysis_header, x = unit(0.05, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14))
+      grid.text(analysis_header, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 14))
       popViewport()
       
       # Print the plot from the reactive value
       if (!is.null(vals$barplot)) {
         df <- plot_data()
         pdf_plot <- ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
-          geom_bar(stat = "identity", width = 0.2, show.legend = FALSE) +
+          geom_bar(stat = "identity", width = 0.4, show.legend = FALSE) +
           geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
                     vjust = -0.5, color = "black", size = 6) +
           theme_classic() +
-          labs(title = "",
-               x = "", y = "Probability of Death After 5 Years (%)") +
+          labs(title = "", x = "", y = "Probability of Death After 5 Years (%)") +
           scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
           scale_fill_manual(values = c("#2ca02c", "#d62728")) +
           theme(
@@ -654,7 +637,7 @@ server <- function(input, output, session) {
             axis.title.x = element_text(size = 12, color = "black"),
             axis.title.y = element_text(size = 12, color = "black")
           )
-        plot_vp <- viewport(layout.pos.row = 6, layout.pos.col = 1, height = unit(0.4, "npc"))
+        plot_vp <- viewport(layout.pos.row = 6, layout.pos.col = 1)
         pushViewport(plot_vp)
         print(pdf_plot, newpage = FALSE)
         popViewport()
@@ -662,18 +645,16 @@ server <- function(input, output, session) {
       
       # Add the conclusion text
       conclusion_text <- list(
-        "• Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of 282,185 patients",
-        "  who received chemotherapy and 392,737 patients who did not receive chemotherapy.",
+        "• Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of",
+        "  282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy.",
         bquote("• Probability of death after 5 years with chemotherapy: " * .(round(probability_with_chemo() * 100, 1)) * "%, without chemotherapy: " * .(round(probability_without_chemo() * 100, 1)) * "%."),
         bquote("• Chemotherapy reduced the relative risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
       )
       
-      # Add the text to the seventh row of the layout
       text_vp <- viewport(layout.pos.row = 7, layout.pos.col = 1)
       pushViewport(text_vp)
       for (i in 1:length(conclusion_text)) {
-        grid.text(conclusion_text[[i]], x = unit(0.1, "npc"), y = unit(0.9 - (i - 1) * 0.1, "npc"), just = "left",
-                  gp = gpar(fontsize = 12))
+        grid.text(conclusion_text[[i]], x = unit(0.05, "npc"), y = unit(0.5 - (i - 1) * 0.5, "npc"), just = "left", gp = gpar(fontsize = 12))
       }
       popViewport()
       
@@ -681,12 +662,14 @@ server <- function(input, output, session) {
       manuscript_text <- "Manuscript to be cited"
       manuscript_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
       pushViewport(manuscript_vp)
-      grid.text(manuscript_text, x = unit(0.05, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 12, fontface = "italic"))
+      grid.text(manuscript_text, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 12, fontface = "italic"))
       popViewport()
       
       dev.off()
     }
   )
+  
+  
   
   
   # Open the old recurrence online platform
