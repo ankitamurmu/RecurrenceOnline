@@ -558,7 +558,7 @@ server <- function(input, output, session) {
       text_current_date <- format(current_date, "%B %d, %Y")
       date_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
       pushViewport(date_vp)
-      grid.text(text_current_date, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "right", gp = gpar(fontsize = 10))
+      grid.text(text_current_date, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 10))
       popViewport()
       
       # Title
@@ -599,11 +599,11 @@ server <- function(input, output, session) {
       # Define a custom theme to control table appearance
       custom_theme <- ttheme_default(
         core = list(
-          fg_params = list(fontsize = 10),  # Adjust font size if needed
-          padding = unit(c(4.5, 4.5), "mm")    # Adjust padding if needed
+          fg_params = list(fontsize = 12),  # Adjust font size if needed
+          padding = unit(c(4, 4), "mm")    # Adjust padding if needed
         ),
         colhead = list(
-          fg_params = list(fontsize = 10)   # Adjust font size if needed
+          fg_params = list(fontsize = 12)   # Adjust font size if needed
         )
       )
       
@@ -626,7 +626,7 @@ server <- function(input, output, session) {
         pdf_plot <- ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
           geom_bar(stat = "identity", width = 0.4, show.legend = FALSE) +
           geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
-                    vjust = -0.5, color = "black", size = 6) +
+                    vjust = -0.5, color = "black", size = 5) +
           theme_classic() +
           labs(title = "", x = "", y = "Probability of Death After 5 Years (%)") +
           scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
@@ -654,15 +654,15 @@ server <- function(input, output, session) {
       text_vp <- viewport(layout.pos.row = 7, layout.pos.col = 1)
       pushViewport(text_vp)
       for (i in 1:length(conclusion_text)) {
-        grid.text(conclusion_text[[i]], x = unit(0.05, "npc"), y = unit(0.5 - (i - 1) * 0.5, "npc"), just = "left", gp = gpar(fontsize = 12))
+        grid.text(conclusion_text[[i]], x = unit(0.03, "npc"), y = unit(0.5 - (i - 1) * 0.3, "npc"), just = "left", gp = gpar(fontsize = 12))
       }
       popViewport()
       
       # Add the manuscript to be cited
-      manuscript_text <- "Manuscript to be cited"
+      manuscript_text <- "Reference:"
       manuscript_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
       pushViewport(manuscript_vp)
-      grid.text(manuscript_text, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 12, fontface = "italic"))
+      grid.text(manuscript_text, x = unit(0.0000001, "npc"), y = unit(0.3, "npc"), just = "left", gp = gpar(fontsize = 14))
       popViewport()
       
       dev.off()
