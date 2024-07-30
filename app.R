@@ -72,6 +72,10 @@ ui <- fluidPage(
     text-align: right; 
     margin-left: auto; /* Pushes the button to the far right */
     }
+    .input-box {
+    background-color: #FAF3E0; /* Soft Light Blue background */
+    border: 1px solid #ddd; /* Optional: Add border for clarity */
+    }
     .selectize-input,
     .radio-inline {
     font-size: 13px !important; /* Change this value to adjust the font size of choices */
@@ -171,6 +175,7 @@ ui <- fluidPage(
   # Main layout
   sidebarLayout(
     sidebarPanel(
+      class = "input-box",
       width = 6, # Adjust width as needed for sidebar
       # Input fields within the sidebarPanel
       fluidRow(tags$style("[type = 'number'] {font-size:13px}"), #font size of numeric input values
