@@ -120,6 +120,9 @@ roc_curves <- lapply(seq_along(models), function(i) {
 #plot roc
 plot(roc_curves[[1]]$fpr, roc_curves[[1]]$tpr, type = "l", col = "blue", lwd = 2, main = "ROC Curve - Chemo", xlab = "False Positive Rate", ylab = "True Positive Rate")
 
+
+#dev.print(png, "GB_chemo.png", width = 5, height = 4, units = "in", res = 600)
+
 #show average AUC
 avg_auc <- mean(auc_values)
 legend("bottomright", legend = paste("Average AUC =", format(avg_auc, digits = 3)), col = "blue", lwd = 2)
@@ -254,7 +257,9 @@ roc_curves <- lapply(seq_along(models), function(i) {
 })
 
 #plot roc
-plot(roc_curves[[1]]$fpr, roc_curves[[1]]$tpr, type = "l", col = "blue", lwd = 2, main = "ROC Curve - No Chemo", xlab = "False Positive Rate", ylab = "True Positive Rate")
+plot(roc_curves[[1]]$fpr, roc_curves[[1]]$tpr, type = "l", col = "green", lwd = 2, main = "ROC Curve - No Chemo", xlab = "False Positive Rate", ylab = "True Positive Rate")
+
+dev.print(png, "GB_nochemo.png", width = 5, height = 4, units = "in", res = 600)
 
 #show average AUC
 avg_auc <- mean(auc_values)
@@ -289,3 +294,47 @@ for (i in seq_along(predictions_with_ids)) {
 }
 
 ##########################################
+#Validation
+
+#Chemo
+
+alive_part4 <- h2o.importFile ("D:/PhD work/SEER/H2O/datasets/Chemo_0_split4.csv")
+nochemo_model_1 <- h2o.loadModel("D:/PhD work/SEER/H2O/nochemo_h2o_models/nochemo_1")
+chemo_model_1 <- h2o.loadModel("D:/PhD work/SEER/H2O/chemo_h2o_models/chemo_1")
+
+#part4 alive chemo patients for prediction
+#no chemo part 1 model as training
+pred_test1 <- h2o.predict(nochemo_model_1,alive_part4)#no chemo predictions
+
+#chemo part 1 model as training
+#chemo part 4 patients for prediction
+pred_test2 <- h2o.predict(chemo_model_1,alive_part4)#chemo predictions
+
+pred_test1 <- as.data.frame(pred_test1)
+pred_test2 <- as.data.frame(pred_test2)
+
+#combine the predictions with patient id
+pred_val1 <- cbind(alive_part4$PatientID, pred_test1)
+pred_val2 <- cbind(alive_part4$PatientID, pred_test2)
+
+write.csv(pred_val1, "NoChemo_pred_val.csv")
+write.csv(pred_val2, "Chemo_pred_val.csv")
+#make an excel file and show the chemo and no chemo predictions and check the difference (nochemo-chemo)
+
+
+#No chemo
+
+#No chemo dead 
+#chemo part 1 model
+
+dead_nochemo <- h2o.importFile ("D:/PhD work/SEER/H2O/datasets/NoChemo_1.csv")
+pred_test3 <- h2o.predict(chemo_model_1,dead_nochemo)
+
+pred_test3 <- as.data.frame(pred_test3)
+dead_nochemo <- as.data.frame(dead_nochemo)
+
+#combine the predictions with patient id
+pred_val3 <- cbind(dead_nochemo$PatientID, pred_test3)#chemo predictions
+
+write.csv(pred_val3, "Chemo_pred_val2.csv") #combine with No chemo model 1 cross validation predictions
+#make an excel file and show the chemo and no chemo predictions and check the difference (nochemo-chemo)
