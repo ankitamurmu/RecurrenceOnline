@@ -73,7 +73,7 @@ ui <- fluidPage(
     margin-left: auto; /* Pushes the button to the far right */
     }
     .input-box {
-    background-color: #FAF3E0; /* Soft Light Blue background */
+    background-color: #FAF3E0; 
     border: 1px solid #ddd; /* Optional: Add border for clarity */
     }
     .selectize-input,
@@ -85,6 +85,7 @@ ui <- fluidPage(
     font-size: 13px !important; /* Adjust font size in dropdown list */
     color: #000000;
     }
+    /* footer of the webpage */
     .footer-with-bar {
     font-size: 16px;
     text-align: center;
@@ -115,9 +116,10 @@ ui <- fluidPage(
     margin-right: 5px;
     font-size: 18px; /* Adjust asterisk size */
     }
+    /* Terms of use checkbox */
     .terms-checkbox {
       display: flex;
-      justify-content: flex-end;
+      justify-content: center;
       margin-bottom: 2px;
       margin-top: -2px;
     }
@@ -132,6 +134,8 @@ ui <- fluidPage(
     .terms-checkbox a:hover {
       color: #23527c;
     }
+    .highlight {
+    background-color: yellow; /* for last point of conclusion */
 
     "))
   ),
@@ -224,13 +228,12 @@ ui <- fluidPage(
             class = "terms-checkbox",
             checkboxInput("terms_checkbox", HTML("<span>Please read and accept the <a href='https://recurrenceonline.com/?q=node/44' target='_blank'>terms of use</a> <span class='mandatory-field'></span></span>"), value = FALSE)
           ),
-          #div(id = "terms_error"),  # Div for error message
           tags$div(
             class = "action-buttons", # Apply action-buttons class for CSS adjustments
             actionButton("submitbutton", "Submit", icon = icon("play"),
                          style = "color: #fff; background-color: #03A892; border-color: #DFD9DF"),
             actionButton("resetbutton", "Reset", icon = icon("refresh")),
-            actionButton("demobutton","Load demo data", icon = icon("table"))
+            actionButton("demobutton","Load random data", icon = icon("table"))
             
           )
         )
@@ -248,8 +251,8 @@ ui <- fluidPage(
         
         tags$div(
           style = "display: flex; align-items: center;",
-          tags$div(style = "margin-top: 16px;", textInput("patientID", NULL, "", width = "200px", placeholder = "Enter Patient Number")),
-          tags$div(style = "margin-left: 10px;", downloadButton("downloadData", "Download Report as PDF"))
+          tags$div(style = "margin-top: 16px;", textInput("patientID", NULL, "", width = "200px", placeholder = "Enter case number")),
+          tags$div(style = "margin-left: 10px;", downloadButton("downloadData", "Download report as PDF"))
         )
       )
     )
@@ -374,8 +377,8 @@ server <- function(input, output, session) {
     probability_without_chemo(predict_probability(nochemo_models, data))
     
     predictions <- data.frame(
-      Scenario = factor(c("Without Chemotherapy", "With Chemotherapy"), 
-                        levels = c("Without Chemotherapy", "With Chemotherapy")),
+      Scenario = factor(c("Without chemotherapy", "With chemotherapy"), 
+                        levels = c("Without chemotherapy", "With chemotherapy")),
       Probability = c(probability_without_chemo(), probability_with_chemo())
     )
     
@@ -422,9 +425,9 @@ server <- function(input, output, session) {
         "<dl>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
-        "<li>Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> patients who received chemotherapy and <strong>392,737</strong> patients who did not receive chemotherapy.</li>",
+        "<li>Gradient boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> patients who received chemotherapy and <strong>392,737</strong> patients who did not receive chemotherapy.</li>",
         "<li>Probability of death after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
-        "<li>Chemotherapy reduced the relative risk of death by <strong>", reduction,"%</strong>. </li>",
+        "<li><span class='highlight'>Chemotherapy can reduce the relative risk of death by <strong>", reduction, "%</strong>.</span></li>",  # Added span with class 'highlight'
         "</ul>",
         "</dl>"
       ))
@@ -433,7 +436,7 @@ server <- function(input, output, session) {
         "<dl>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
-        "<li>Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> patients who received chemotherapy and <strong>392,737</strong> patients who did not receive chemotherapy.</li>",
+        "<li>Gradient boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> patients who received chemotherapy and <strong>392,737</strong> patients who did not receive chemotherapy.</li>",
         "<li>Probability of death after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
         "</ul>",
         "</dl>"
@@ -574,7 +577,7 @@ server <- function(input, output, session) {
       popViewport()
       
       # Patient ID
-      patient_id_text <- paste("Patient ID:", input$patientID)
+      patient_id_text <- paste("Case ID:", input$patientID)
       patient_id_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
       pushViewport(patient_id_vp)
       grid.text(patient_id_text, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 14))
@@ -601,14 +604,14 @@ server <- function(input, output, session) {
         stringsAsFactors = FALSE
       )
       
-      # Define a custom theme to control table appearance
+      # Define a custom theme to control input table appearance
       custom_theme <- ttheme_default(
         core = list(
-          fg_params = list(fontsize = 12),  # Adjust font size if needed
-          padding = unit(c(4, 4), "mm")    # Adjust padding if needed
+          fg_params = list(fontsize = 12),  
+          padding = unit(c(4, 4), "mm")   
         ),
         colhead = list(
-          fg_params = list(fontsize = 12)   # Adjust font size if needed
+          fg_params = list(fontsize = 12)   
         )
       )
       
@@ -650,10 +653,10 @@ server <- function(input, output, session) {
       
       # Add the conclusion text
       conclusion_text <- list(
-        "• Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of",
+        "• Gradient coosting was employed to predict the probability of death after 5 years utilizing data of",
         "  282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy.",
         bquote("• Probability of death after 5 years with chemotherapy: " * .(round(probability_with_chemo() * 100, 1)) * "%, without chemotherapy: " * .(round(probability_without_chemo() * 100, 1)) * "%."),
-        bquote("• Chemotherapy reduced the relative risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
+        bquote("• Chemotherapy can reduce the relative risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
       )
       
       text_vp <- viewport(layout.pos.row = 7, layout.pos.col = 1)
@@ -664,7 +667,7 @@ server <- function(input, output, session) {
       popViewport()
       
       # Add the manuscript to be cited
-      manuscript_text <- "Reference:"
+      manuscript_text <- "Reference: Manuscript submitted for publication"
       manuscript_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
       pushViewport(manuscript_vp)
       grid.text(manuscript_text, x = unit(0.0000001, "npc"), y = unit(0.3, "npc"), just = "left", gp = gpar(fontsize = 14))
@@ -673,8 +676,6 @@ server <- function(input, output, session) {
       dev.off()
     }
   )
-  
-  
   
   
   # Open the old recurrence online platform
