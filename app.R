@@ -561,6 +561,17 @@ server <- function(input, output, session) {
       pushViewport(viewport(layout = grid.layout(10, 1,
                                                  heights = unit(c(0.2, 0.03, 0.05, 0.35, 0.05, 0.2, 0.05, 0.1, 0.05, 0.1), "npc"),widths = unit(0.65, "npc"))))
 
+      #Logo
+      #logo1_path <- "path/to/logo1.png"  # Replace with actual path
+      #logo2_path <- "path/to/logo2.png"  # Replace with actual path
+      #logo1_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
+      #logo2_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
+      #pushViewport(logo1_vp)
+      #grid.raster(readPNG(logo1_path), x = unit(0.5, "npc"), y = unit(0.5, "npc"), width = unit(0.3, "npc"))
+      #popViewport()
+      #pushViewport(logo2_vp)
+      #grid.raster(readPNG(logo2_path), x = unit(0.5, "npc"), y = unit(0.5, "npc"), width = unit(0.3, "npc"))
+      #popViewport()
       
       # Title
       title_text <- "Prediction of the Effect of Chemotherapy in Breast Cancer Patients"
@@ -677,7 +688,7 @@ server <- function(input, output, session) {
       timestamp <- format(Sys.time(), "%Y-%m-%d %H:%M:%S")
       timestamp_vp <- viewport(layout.pos.row = 9, layout.pos.col = 1)
       pushViewport(timestamp_vp)
-      grid.text(paste("Generated on:", timestamp), x = unit(0.5, "npc"), y = unit(0.5, "npc"), just = "center", gp = gpar(fontsize = 9, fontface = "italic"))
+      grid.text(paste("Generated on:", timestamp), x = unit(0.98, "npc"), y = unit(0.5, "npc"), just = "right", gp = gpar(fontsize = 9, fontface = "italic"))
       popViewport()
       
       dev.off()
