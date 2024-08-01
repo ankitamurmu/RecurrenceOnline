@@ -559,28 +559,28 @@ server <- function(input, output, session) {
       # Set up layout
       grid.newpage()
       pushViewport(viewport(layout = grid.layout(10, 1,
-                                                 heights = unit(c(0.05, 0.1, 0.05, 0.35, 0.05, 0.3, 0.05, 0.1, 0.05, 0.1), "npc"),widths = unit(0.7, "npc"))))
-      
-      # Date
-      current_date <- Sys.Date()
-      text_current_date <- format(current_date, "%B %d, %Y")
-      date_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
-      pushViewport(date_vp)
-      grid.text(text_current_date, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 10))
-      popViewport()
+                                                 heights = unit(c(0.2, 0.03, 0.05, 0.35, 0.05, 0.2, 0.05, 0.1, 0.05, 0.1), "npc"),widths = unit(0.65, "npc"))))
+
       
       # Title
       title_text <- "Prediction of the Effect of Chemotherapy in Breast Cancer Patients"
-      title_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
+      title_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
       pushViewport(title_vp)
       grid.text(title_text, x = unit(0.5, "npc"), y = unit(0.1, "npc"), just = "center", gp = gpar(fontsize = 16, fontface = "bold"))
       popViewport()
       
-      # Patient ID
+      # Patient/Case ID
       patient_id_text <- paste("Case ID:", input$patientID)
-      patient_id_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
+      patient_id_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
       pushViewport(patient_id_vp)
-      grid.text(patient_id_text, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 14))
+      grid.text(patient_id_text, x = unit(0.0000001, "npc"), y = unit(0.0003, "npc"), just = "left", gp = gpar(fontsize = 14))
+      popViewport()
+      
+      # Input Data Section Header
+      input_data_header <- "Input Data:"
+      input_data_header_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
+      pushViewport(input_data_header_vp)
+      grid.text(input_data_header, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 14))
       popViewport()
       
       # Collect input labels and values
@@ -607,11 +607,11 @@ server <- function(input, output, session) {
       # Define a custom theme to control input table appearance
       custom_theme <- ttheme_default(
         core = list(
-          fg_params = list(fontsize = 12),  
-          padding = unit(c(4, 4), "mm")   
+          fg_params = list(fontsize = 11),  
+          padding = unit(c(3.5, 3.5), "mm")   
         ),
         colhead = list(
-          fg_params = list(fontsize = 12)   
+          fg_params = list(fontsize = 11)   
         )
       )
       
@@ -625,27 +625,27 @@ server <- function(input, output, session) {
       analysis_header <- "Analysis Results:"
       analysis_vp <- viewport(layout.pos.row = 5, layout.pos.col = 1)
       pushViewport(analysis_vp)
-      grid.text(analysis_header, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 14))
+      grid.text(analysis_header, x = unit(0.0000001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14))
       popViewport()
       
       # Print the plot from the reactive value
       if (!is.null(vals$barplot)) {
         df <- plot_data()
         pdf_plot <- ggplot(df, aes(x = Scenario, y = Probability, fill = Scenario)) +
-          geom_bar(stat = "identity", width = 0.4, show.legend = FALSE) +
+          geom_bar(stat = "identity", width = 0.3, show.legend = FALSE) +
           geom_text(aes(label = scales::percent(Probability, accuracy = 0.1)),
-                    vjust = -0.5, color = "black", size = 5) +
+                    vjust = -0.5, color = "black", size = 4) +
           theme_classic() +
-          labs(title = "", x = "", y = "Probability of Death After 5 Years (%)") +
+          labs(title = "", x = "", y = "Probability of death after 5 years (%)") +
           scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
           scale_fill_manual(values = c("#2ca02c", "#d62728")) +
           theme(
-            axis.text.x = element_text(size = 12, color = "black"),
-            axis.text.y = element_text(size = 12, color = "black"),
-            axis.title.x = element_text(size = 12, color = "black"),
-            axis.title.y = element_text(size = 12, color = "black")
+            axis.text.x = element_text(size = 11, color = "black"),
+            axis.text.y = element_text(size = 11, color = "black"),
+            axis.title.x = element_text(size = 11, color = "black"),
+            axis.title.y = element_text(size = 11, color = "black")
           )
-        plot_vp <- viewport(layout.pos.row = 6, layout.pos.col = 1)
+        plot_vp <- viewport(width = unit(6, "cm"), height = unit(3, "cm"),layout.pos.row = 6, layout.pos.col = 1)
         pushViewport(plot_vp)
         print(pdf_plot, newpage = FALSE)
         popViewport()
@@ -653,7 +653,7 @@ server <- function(input, output, session) {
       
       # Add the conclusion text
       conclusion_text <- list(
-        "• Gradient coosting was employed to predict the probability of death after 5 years utilizing data of",
+        "• Gradient boosting was employed to predict the probability of death after 5 years utilizing data of",
         "  282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy.",
         bquote("• Probability of death after 5 years with chemotherapy: " * .(round(probability_with_chemo() * 100, 1)) * "%, without chemotherapy: " * .(round(probability_without_chemo() * 100, 1)) * "%."),
         bquote("• Chemotherapy can reduce the relative risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
@@ -662,7 +662,7 @@ server <- function(input, output, session) {
       text_vp <- viewport(layout.pos.row = 7, layout.pos.col = 1)
       pushViewport(text_vp)
       for (i in 1:length(conclusion_text)) {
-        grid.text(conclusion_text[[i]], x = unit(0.03, "npc"), y = unit(0.5 - (i - 1) * 0.3, "npc"), just = "left", gp = gpar(fontsize = 12))
+        grid.text(conclusion_text[[i]], x = unit(0.03, "npc"), y = unit(0.5 - (i - 1) * 0.3, "npc"), just = "left", gp = gpar(fontsize = 11))
       }
       popViewport()
       
@@ -670,7 +670,14 @@ server <- function(input, output, session) {
       manuscript_text <- "Reference: Manuscript submitted for publication"
       manuscript_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
       pushViewport(manuscript_vp)
-      grid.text(manuscript_text, x = unit(0.0000001, "npc"), y = unit(0.3, "npc"), just = "left", gp = gpar(fontsize = 14))
+      grid.text(manuscript_text, x = unit(0.0000001, "npc"), y = unit(0.4, "npc"), just = "left", gp = gpar(fontsize = 14))
+      popViewport()
+      
+      # Time Stamp at the End
+      timestamp <- format(Sys.time(), "%Y-%m-%d %H:%M:%S")
+      timestamp_vp <- viewport(layout.pos.row = 9, layout.pos.col = 1)
+      pushViewport(timestamp_vp)
+      grid.text(paste("Generated on:", timestamp), x = unit(0.5, "npc"), y = unit(0.5, "npc"), just = "center", gp = gpar(fontsize = 9, fontface = "italic"))
       popViewport()
       
       dev.off()
