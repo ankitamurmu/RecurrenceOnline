@@ -555,43 +555,53 @@ server <- function(input, output, session) {
     },
     content = function(file) {
       pdf(file, onefile = TRUE, width = 10, height = 14)
+  
       
-      # Set up layout
       grid.newpage()
-      pushViewport(viewport(layout = grid.layout(10, 1,
-                                                 heights = unit(c(0.2, 0.03, 0.05, 0.35, 0.05, 0.2, 0.05, 0.1, 0.05, 0.1), "npc"),widths = unit(0.65, "npc"))))
-
-      #Logo
-      #logo1_path <- "path/to/logo1.png"  # Replace with actual path
-      #logo2_path <- "path/to/logo2.png"  # Replace with actual path
-      #logo1_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
-      #logo2_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
-      #pushViewport(logo1_vp)
-      #grid.raster(readPNG(logo1_path), x = unit(0.5, "npc"), y = unit(0.5, "npc"), width = unit(0.3, "npc"))
-      #popViewport()
-      #pushViewport(logo2_vp)
-      #grid.raster(readPNG(logo2_path), x = unit(0.5, "npc"), y = unit(0.5, "npc"), width = unit(0.3, "npc"))
-      #popViewport()
+      pushViewport(viewport(layout = grid.layout(14, 1,
+                                                 heights = unit(c(0.1, 0.06, 0.02, 0.02, 0.02, 0.04, 0.3, 0.06, 0.08, 0.05, 0.2, 0.1, 0.05, 0.07), "npc"), 
+                                                 widths = unit(0.8, "npc"))))
       
       # Title
-      title_text <- "Prediction of the Effect of Chemotherapy in Breast Cancer Patients"
+      title_text <- "RecurrenceOnline Analysis Report"
       title_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
       pushViewport(title_vp)
-      grid.text(title_text, x = unit(0.5, "npc"), y = unit(0.1, "npc"), just = "center", gp = gpar(fontsize = 16, fontface = "bold"))
+      grid.text(title_text, x = unit(0.5, "npc"), y = unit(0.04, "npc"), just = "center", gp = gpar(fontsize = 16, fontface = "bold"))
       popViewport()
       
-      # Patient/Case ID
+      # Subtitle
+      subtitle_text <- "An advanced AI model for the prediction of clinical benefit from adjuvant chemotherapy in breast cancer"
+      subtitle_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
+      pushViewport(subtitle_vp)
+      grid.text(subtitle_text, x = unit(0.5, "npc"), y = unit(0.7, "npc"), just = "center", gp = gpar(fontsize = 12))
+      popViewport()
+      
+      # Case ID
       patient_id_text <- paste("Case ID:", input$patientID)
-      patient_id_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
+      patient_id_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
       pushViewport(patient_id_vp)
-      grid.text(patient_id_text, x = unit(0.0000001, "npc"), y = unit(0.0003, "npc"), just = "left", gp = gpar(fontsize = 14))
+      grid.text(patient_id_text, x = unit(0.0001, "npc"), y = unit(0.3, "npc"), just = "left", gp = gpar(fontsize = 12))
+      popViewport()
+      
+      # Analysis Date
+      analysis_date_text <- paste("Analysis date:", Sys.Date())
+      analysis_date_vp <- viewport(layout.pos.row = 4, layout.pos.col = 1)
+      pushViewport(analysis_date_vp)
+      grid.text(analysis_date_text, x = unit(0.0001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 12))
+      popViewport()
+      
+      # Analysis Platform
+      analysis_platform_text <- "Analysis platform: RecurrenceOnline"
+      analysis_platform_vp <- viewport(layout.pos.row = 5, layout.pos.col = 1)
+      pushViewport(analysis_platform_vp)
+      grid.text(analysis_platform_text, x = unit(0.0001, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       
       # Input Data Section Header
       input_data_header <- "Input Data:"
-      input_data_header_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
+      input_data_header_vp <- viewport(layout.pos.row = 6, layout.pos.col = 1)
       pushViewport(input_data_header_vp)
-      grid.text(input_data_header, x = unit(0.0000001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 14))
+      grid.text(input_data_header, x = unit(0.0001, "npc"), y = unit(0.7, "npc"), just = "left", gp = gpar(fontsize = 12, fontface = "bold"))
       popViewport()
       
       # Collect input labels and values
@@ -618,25 +628,40 @@ server <- function(input, output, session) {
       # Define a custom theme to control input table appearance
       custom_theme <- ttheme_default(
         core = list(
-          fg_params = list(fontsize = 11),  
-          padding = unit(c(3.5, 3.5), "mm")   
+          fg_params = list(fontsize = 12),  
+          padding = unit(c(1.5, 1.5), "mm")   
         ),
         colhead = list(
-          fg_params = list(fontsize = 11)   
+          fg_params = list(fontsize = 12)   
         )
       )
       
       # Print the input table
-      table_vp <- viewport(layout.pos.row = 4, layout.pos.col = 1)
+      table_vp <- viewport(layout.pos.row = 7, layout.pos.col = 1)
       pushViewport(table_vp)
       grid.table(input_data, rows = NULL, theme = custom_theme)
       popViewport()
       
-      # Analysis results header
+      # Analysis Details Header
+      analysis_details_header <- "Analysis Details:"
+      analysis_details_header_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
+      pushViewport(analysis_details_header_vp)
+      grid.text(analysis_details_header, x = unit(0.0001, "npc"), y = unit(0.1, "npc"), just = "left", gp = gpar(fontsize = 12, fontface = "bold"))
+      popViewport()
+      
+      # Analysis Details Text
+      analysis_details_text <- "Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of 
+282185 patients who received chemotherapy and 392737 patients who did not receive chemotherapy."
+      details_vp <- viewport(layout.pos.row = 9, layout.pos.col = 1)
+      pushViewport(details_vp)
+      grid.text(analysis_details_text, x = unit(0.0001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 12))
+      popViewport()
+      
+      # Analysis Results Header
       analysis_header <- "Analysis Results:"
-      analysis_vp <- viewport(layout.pos.row = 5, layout.pos.col = 1)
+      analysis_vp <- viewport(layout.pos.row = 10, layout.pos.col = 1)
       pushViewport(analysis_vp)
-      grid.text(analysis_header, x = unit(0.0000001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14))
+      grid.text(analysis_header, x = unit(0.0001, "npc"), y = unit(0.3, "npc"), just = "left", gp = gpar(fontsize = 12,fontface = "bold"))
       popViewport()
       
       # Print the plot from the reactive value
@@ -656,44 +681,41 @@ server <- function(input, output, session) {
             axis.title.x = element_text(size = 11, color = "black"),
             axis.title.y = element_text(size = 11, color = "black")
           )
-        plot_vp <- viewport(width = unit(6, "cm"), height = unit(3, "cm"),layout.pos.row = 6, layout.pos.col = 1)
+        plot_vp <- viewport(layout.pos.row = 11, layout.pos.col = 1)
         pushViewport(plot_vp)
         print(pdf_plot, newpage = FALSE)
         popViewport()
       }
       
-      # Add the conclusion text
+      # Conclusion Text
       conclusion_text <- list(
-        "• Gradient boosting was employed to predict the probability of death after 5 years utilizing data of",
-        "  282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy.",
         bquote("• Probability of death after 5 years with chemotherapy: " * .(round(probability_with_chemo() * 100, 1)) * "%, without chemotherapy: " * .(round(probability_without_chemo() * 100, 1)) * "%."),
         bquote("• Chemotherapy can reduce the relative risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
       )
       
-      text_vp <- viewport(layout.pos.row = 7, layout.pos.col = 1)
+      text_vp <- viewport(layout.pos.row = 12, layout.pos.col = 1)
       pushViewport(text_vp)
       for (i in 1:length(conclusion_text)) {
-        grid.text(conclusion_text[[i]], x = unit(0.03, "npc"), y = unit(0.5 - (i - 1) * 0.3, "npc"), just = "left", gp = gpar(fontsize = 11))
+        grid.text(conclusion_text[[i]], x = unit(0.05, "npc"), y = unit(0.8 - (i - 1) * 0.2, "npc"), just = "left", gp = gpar(fontsize = 12))
       }
       popViewport()
       
-      # Add the manuscript to be cited
-      manuscript_text <- "Reference: Manuscript submitted for publication"
-      manuscript_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
-      pushViewport(manuscript_vp)
-      grid.text(manuscript_text, x = unit(0.0000001, "npc"), y = unit(0.4, "npc"), just = "left", gp = gpar(fontsize = 14))
+      # Reference and Copyright
+      reference_text <- "Reference: Manuscript submitted for publication"
+      copyright_text <- "RecurrenceOnline.com Copyright © 2009-2024"
+      ref_vp <- viewport(layout.pos.row = 13, layout.pos.col = 1)
+      pushViewport(ref_vp)
+      grid.text(reference_text, x = unit(0.0001, "npc"), y = unit(0.9, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
-      
-      # Time Stamp at the End
-      timestamp <- format(Sys.time(), "%Y-%m-%d %H:%M:%S")
-      timestamp_vp <- viewport(layout.pos.row = 9, layout.pos.col = 1)
-      pushViewport(timestamp_vp)
-      grid.text(paste("Generated on:", timestamp), x = unit(0.98, "npc"), y = unit(0.5, "npc"), just = "right", gp = gpar(fontsize = 9, fontface = "italic"))
+      copyright_vp <- viewport(layout.pos.row = 14, layout.pos.col = 1)
+      pushViewport(copyright_vp)
+      grid.text(copyright_text, x = unit(0.5, "npc"), y = unit(0.5, "npc"), just = "center", gp = gpar(fontsize = 10, fontface = "italic"))
       popViewport()
       
       dev.off()
     }
   )
+  
   
   
   # Open the old recurrence online platform
