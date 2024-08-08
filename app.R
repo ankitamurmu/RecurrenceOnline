@@ -559,7 +559,7 @@ server <- function(input, output, session) {
       
       grid.newpage()
       pushViewport(viewport(layout = grid.layout(14, 1,
-                                                 heights = unit(c(0.1, 0.06, 0.02, 0.02, 0.02, 0.04, 0.3, 0.06, 0.08, 0.05, 0.2, 0.1, 0.05, 0.07), "npc"), 
+                                                 heights = unit(c(0.1, 0.06, 0.02, 0.02, 0.02, 0.04, 0.3, 0.04, 0.06, 0.05, 0.2, 0.1, 0.04, 0.07), "npc"), 
                                                  widths = unit(0.8, "npc"))))
       
       # Title
@@ -576,32 +576,31 @@ server <- function(input, output, session) {
       grid.text(subtitle_text, x = unit(0.5, "npc"), y = unit(0.7, "npc"), just = "center", gp = gpar(fontsize = 12))
       popViewport()
       
-      # Case ID
-      patient_id_text <- paste("Case ID:", input$patientID)
+      #Case ID
       patient_id_vp <- viewport(layout.pos.row = 3, layout.pos.col = 1)
       pushViewport(patient_id_vp)
-      grid.text(patient_id_text, x = unit(0.0001, "npc"), y = unit(0.3, "npc"), just = "left", gp = gpar(fontsize = 12))
+      grid.text("Case ID:", x = unit(0.0001, "npc"), y = unit(0.3, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
+      grid.text(input$patientID, x = unit(0.1, "npc"), y = unit(0.3, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       
       # Analysis Date
-      analysis_date_text <- paste("Analysis date:", Sys.Date())
       analysis_date_vp <- viewport(layout.pos.row = 4, layout.pos.col = 1)
       pushViewport(analysis_date_vp)
-      grid.text(analysis_date_text, x = unit(0.0001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 12))
+      grid.text("Analysis date:", x = unit(0.0001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
+      grid.text(Sys.Date(), x = unit(0.17, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       
       # Analysis Platform
-      analysis_platform_text <- "Analysis platform: RecurrenceOnline"
       analysis_platform_vp <- viewport(layout.pos.row = 5, layout.pos.col = 1)
       pushViewport(analysis_platform_vp)
-      grid.text(analysis_platform_text, x = unit(0.0001, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 12))
+      grid.text("Analysis platform:", x = unit(0.0001, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
+      grid.text("RecurrenceOnline", x = unit(0.22, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       
       # Input Data Section Header
-      input_data_header <- "Input Data:"
       input_data_header_vp <- viewport(layout.pos.row = 6, layout.pos.col = 1)
       pushViewport(input_data_header_vp)
-      grid.text(input_data_header, x = unit(0.0001, "npc"), y = unit(0.7, "npc"), just = "left", gp = gpar(fontsize = 12, fontface = "bold"))
+      grid.text("Input Data:", x = unit(0.0001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
       popViewport()
       
       # Collect input labels and values
@@ -629,7 +628,7 @@ server <- function(input, output, session) {
       custom_theme <- ttheme_default(
         core = list(
           fg_params = list(fontsize = 12),  
-          padding = unit(c(1.5, 1.5), "mm")   
+          padding = unit(c(2, 1.5), "mm")   
         ),
         colhead = list(
           fg_params = list(fontsize = 12)   
@@ -643,10 +642,9 @@ server <- function(input, output, session) {
       popViewport()
       
       # Analysis Details Header
-      analysis_details_header <- "Analysis Details:"
       analysis_details_header_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
       pushViewport(analysis_details_header_vp)
-      grid.text(analysis_details_header, x = unit(0.0001, "npc"), y = unit(0.1, "npc"), just = "left", gp = gpar(fontsize = 12, fontface = "bold"))
+      grid.text("Analysis Details:", x = unit(0.0001, "npc"), y = unit(0.09, "npc"), just = "left", gp = gpar(fontsize = 14,fontface = "bold"))
       popViewport()
       
       # Analysis Details Text
@@ -654,14 +652,13 @@ server <- function(input, output, session) {
 282185 patients who received chemotherapy and 392737 patients who did not receive chemotherapy."
       details_vp <- viewport(layout.pos.row = 9, layout.pos.col = 1)
       pushViewport(details_vp)
-      grid.text(analysis_details_text, x = unit(0.0001, "npc"), y = unit(0.2, "npc"), just = "left", gp = gpar(fontsize = 12))
+      grid.text(analysis_details_text, x = unit(0.0001, "npc"), y = unit(0.6, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       
       # Analysis Results Header
-      analysis_header <- "Analysis Results:"
       analysis_vp <- viewport(layout.pos.row = 10, layout.pos.col = 1)
       pushViewport(analysis_vp)
-      grid.text(analysis_header, x = unit(0.0001, "npc"), y = unit(0.3, "npc"), just = "left", gp = gpar(fontsize = 12,fontface = "bold"))
+      grid.text("Analysis Results:", x = unit(0.0001, "npc"), y = unit(0.7, "npc"), just = "left", gp = gpar(fontsize = 14,fontface = "bold"))
       popViewport()
       
       # Print the plot from the reactive value
@@ -701,15 +698,18 @@ server <- function(input, output, session) {
       popViewport()
       
       # Reference and Copyright
-      reference_text <- "Reference: Manuscript submitted for publication"
+      #reference <- "Reference:"
+      #reference_text <- "Manuscript submitted for publication"
       copyright_text <- "RecurrenceOnline.com Copyright © 2009-2024"
       ref_vp <- viewport(layout.pos.row = 13, layout.pos.col = 1)
       pushViewport(ref_vp)
-      grid.text(reference_text, x = unit(0.0001, "npc"), y = unit(0.9, "npc"), just = "left", gp = gpar(fontsize = 12))
+      grid.text("Reference:", x = unit(0.0001, "npc"), y = unit(1.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
+      grid.text("Manuscript submitted for publication", x = unit(0.13, "npc"), y = unit(1.5, "npc"), just = "left", gp = gpar(fontsize = 12))
+      #grid.text(reference_text, x = unit(0.0001, "npc"), y = unit(1.5, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       copyright_vp <- viewport(layout.pos.row = 14, layout.pos.col = 1)
       pushViewport(copyright_vp)
-      grid.text(copyright_text, x = unit(0.5, "npc"), y = unit(0.5, "npc"), just = "center", gp = gpar(fontsize = 10, fontface = "italic"))
+      grid.text(copyright_text, x = unit(0.5, "npc"), y = unit(1, "npc"), just = "center", gp = gpar(fontsize = 10, fontface = "italic"))
       popViewport()
       
       dev.off()
