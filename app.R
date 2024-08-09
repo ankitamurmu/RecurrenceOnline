@@ -600,7 +600,7 @@ server <- function(input, output, session) {
       # Input Data Section Header
       input_data_header_vp <- viewport(layout.pos.row = 6, layout.pos.col = 1)
       pushViewport(input_data_header_vp)
-      grid.text("Input Data:", x = unit(0.0001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
+      grid.text("Input data:", x = unit(0.0001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
       popViewport()
       
       # Collect input labels and values
@@ -644,12 +644,12 @@ server <- function(input, output, session) {
       # Analysis Details Header
       analysis_details_header_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
       pushViewport(analysis_details_header_vp)
-      grid.text("Analysis Details:", x = unit(0.0001, "npc"), y = unit(0.09, "npc"), just = "left", gp = gpar(fontsize = 14,fontface = "bold"))
+      grid.text("Analysis details:", x = unit(0.0001, "npc"), y = unit(0.09, "npc"), just = "left", gp = gpar(fontsize = 14,fontface = "bold"))
       popViewport()
       
       # Analysis Details Text
       analysis_details_text <- "Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of 
-282185 patients who received chemotherapy and 392737 patients who did not receive chemotherapy."
+282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy."
       details_vp <- viewport(layout.pos.row = 9, layout.pos.col = 1)
       pushViewport(details_vp)
       grid.text(analysis_details_text, x = unit(0.0001, "npc"), y = unit(0.6, "npc"), just = "left", gp = gpar(fontsize = 12))
@@ -658,7 +658,7 @@ server <- function(input, output, session) {
       # Analysis Results Header
       analysis_vp <- viewport(layout.pos.row = 10, layout.pos.col = 1)
       pushViewport(analysis_vp)
-      grid.text("Analysis Results:", x = unit(0.0001, "npc"), y = unit(0.7, "npc"), just = "left", gp = gpar(fontsize = 14,fontface = "bold"))
+      grid.text("Analysis results:", x = unit(0.0001, "npc"), y = unit(0.7, "npc"), just = "left", gp = gpar(fontsize = 14,fontface = "bold"))
       popViewport()
       
       # Print the plot from the reactive value
@@ -709,7 +709,7 @@ server <- function(input, output, session) {
       popViewport()
       copyright_vp <- viewport(layout.pos.row = 14, layout.pos.col = 1)
       pushViewport(copyright_vp)
-      grid.text(copyright_text, x = unit(0.5, "npc"), y = unit(1, "npc"), just = "center", gp = gpar(fontsize = 10, fontface = "italic"))
+      grid.text(copyright_text, x = unit(0.5, "npc"), y = unit(1, "npc"), just = "center", gp = gpar(fontsize = 10))
       popViewport()
       
       dev.off()
