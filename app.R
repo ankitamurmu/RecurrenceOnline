@@ -1,12 +1,26 @@
+##################AI classifier: RECURRENCE ONLINE#############################
+#Main steps:
+#Step1: Load the saved h2o machine learning chemo and no chemo models
+#Step2: UI interface 
+# 1. Create the header, footer, sidebar panel for input values and main panel for results
+# 2. Create action buttons to load random data, submit the input values for prediction and reset the input values
+# 3. Create download button for saving the results/report as pdf
+#Step3: Server interface
+# 1. Predicting probabilities using the list of chemo and no chemo models
+# 2. Event handlers for all the action buttons
+# 3. PDF report file formatting
+
+################################################################################
+# Load libraries
 library(shiny)
-library(shinycssloaders)# for withspinner
+library(shinycssloaders)# for spinner
 library(shinybusy)
 library(ggplot2)  # For plotting
-library(h2o)
+library(h2o) #for machine learning predictions
 h2o.init() # run h2o cluster
 library(bslib)
-library(htmltools)
-library(grid)
+library(htmltools) # for html tags
+library(grid) #for the PDF content
 library(rvest)  # Load the rvest package for HTML-to-text conversion
 library(gridExtra) #for the PDF content
 
@@ -23,15 +37,12 @@ for (i in 1:7) {
   nochemo_models[[i]] <- h2o.loadModel(URLdecode(model_path))
 }
 
-
-#chemo_models <- h2o.loadModel("D:/PhD work/SEER/Shiny app/RecurrenceOnline/chemo_1")
 ############################UI#####################################################
 
 # Get current year dynamically for the page
 current_year <- format(Sys.Date(), "%Y")
 
-#define user interface
-
+# Define user interface
 ui <- fluidPage(
   # Custom CSS for input elements and layout
   tags$head(
@@ -240,6 +251,7 @@ ui <- fluidPage(
       )
     ),
     
+    # For displaying results, error messages
     mainPanel(
       width = 6,
       tags$div(
@@ -271,8 +283,6 @@ ui <- fluidPage(
   )
   
 )
-
-
 
 
 ##################################SERVER#####################################################
@@ -334,7 +344,6 @@ server <- function(input, output, session) {
   probability_with_chemo <- reactiveVal(NULL)
   probability_without_chemo <- reactiveVal(NULL)
   
-  
   # Variable to store plot data
   plot_data <- reactiveVal(NULL)
 
@@ -387,7 +396,6 @@ server <- function(input, output, session) {
   })
   
 
-  
   # Render bar plot for predictions
   output$barplot <- renderPlot({
     req(plot_data())
@@ -400,7 +408,7 @@ server <- function(input, output, session) {
       labs(title = "RESULTS",
            x = "", y = "Probability of death after 5 years (%)") +
       scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-      scale_fill_manual(values = c("#2ca02c", "#d62728")) +  
+      scale_fill_manual(values = c("#d62728","#2ca02c")) +  
       theme(
         plot.title = element_text(size = 20, hjust = 0.5, color = "black"),  
         axis.text.x = element_text(size = 16, color = "black"),  
@@ -416,7 +424,9 @@ server <- function(input, output, session) {
   output$conclusion_text <- renderUI({
     req(probability_with_chemo(), probability_without_chemo())
     
-    reduction <- round(((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo()) * 100, 1)
+    absolute_reduction <- round((probability_without_chemo() - probability_with_chemo()) * 100, 1)  
+    relative_reduction <- round(((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo()) * 100, 1)
+    
     with_chemo <- round(probability_with_chemo() * 100, 1)
     without_chemo <- round(probability_without_chemo() * 100, 1)
     
@@ -425,9 +435,9 @@ server <- function(input, output, session) {
         "<dl>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
-        "<li>Gradient boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> patients who received chemotherapy and <strong>392,737</strong> patients who did not receive chemotherapy.</li>",
+        "<li>Gradient boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> breast cancer patients who received chemotherapy and <strong>392,737</strong> breast cancer patients who did not receive chemotherapy.</li>",
         "<li>Probability of death after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
-        "<li><span class='highlight'>Chemotherapy can reduce the relative risk of death by <strong>", reduction, "%</strong>.</span></li>",  # Added span with class 'highlight'
+        "<li><span class='highlight'>Chemotherapy can reduce the absolute risk of death by <strong>", absolute_reduction, "%</strong> and relative risk of death by <strong>", relative_reduction, "%</strong>.</span></li>",  # Added span with class 'highlight'
         "</ul>",
         "</dl>"
       ))
@@ -436,7 +446,7 @@ server <- function(input, output, session) {
         "<dl>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
-        "<li>Gradient boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> patients who received chemotherapy and <strong>392,737</strong> patients who did not receive chemotherapy.</li>",
+        "<li>Gradient boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> breast cancer patients who received chemotherapy and <strong>392,737</strong> breast cancer patients who did not receive chemotherapy.</li>",
         "<li>Probability of death after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
         "</ul>",
         "</dl>"
@@ -471,11 +481,6 @@ server <- function(input, output, session) {
       plot_data(NULL)
       probability_with_chemo(NULL)
       probability_without_chemo(NULL)
-      
-      # Reset output text
-      #output$contents <- renderText({
-        #"Server is ready for calculation!"
-      #})
       
       # Reset error message text
       output$validation_message <- renderText({
@@ -559,14 +564,14 @@ server <- function(input, output, session) {
       
       grid.newpage()
       pushViewport(viewport(layout = grid.layout(14, 1,
-                                                 heights = unit(c(0.1, 0.06, 0.02, 0.02, 0.02, 0.04, 0.3, 0.04, 0.06, 0.05, 0.2, 0.1, 0.04, 0.07), "npc"), 
+                                                 heights = unit(c(0.1, 0.06, 0.02, 0.02, 0.02, 0.04, 0.2, 0.04, 0.06, 0.05, 0.2, 0.1, 0.04, 0.07), "npc"), 
                                                  widths = unit(0.8, "npc"))))
       
       # Title
       title_text <- "RecurrenceOnline Analysis Report"
       title_vp <- viewport(layout.pos.row = 1, layout.pos.col = 1)
       pushViewport(title_vp)
-      grid.text(title_text, x = unit(0.5, "npc"), y = unit(0.04, "npc"), just = "center", gp = gpar(fontsize = 16, fontface = "bold"))
+      grid.text(title_text, x = unit(0.5, "npc"), y = unit(0.06, "npc"), just = "center", gp = gpar(fontsize = 16, fontface = "bold"))
       popViewport()
       
       # Subtitle
@@ -594,7 +599,7 @@ server <- function(input, output, session) {
       analysis_platform_vp <- viewport(layout.pos.row = 5, layout.pos.col = 1)
       pushViewport(analysis_platform_vp)
       grid.text("Analysis platform:", x = unit(0.0001, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
-      grid.text("RecurrenceOnline", x = unit(0.22, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 12))
+      grid.text("RecurrenceOnline AI clinical classifier for breast cancer", x = unit(0.22, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       
       # Input Data Section Header
@@ -644,15 +649,15 @@ server <- function(input, output, session) {
       # Analysis Details Header
       analysis_details_header_vp <- viewport(layout.pos.row = 8, layout.pos.col = 1)
       pushViewport(analysis_details_header_vp)
-      grid.text("Analysis details:", x = unit(0.0001, "npc"), y = unit(0.09, "npc"), just = "left", gp = gpar(fontsize = 14,fontface = "bold"))
+      grid.text("Analysis details:", x = unit(0.0001, "npc"), y = unit(0.1, "npc"), just = "left", gp = gpar(fontsize = 14,fontface = "bold"))
       popViewport()
       
       # Analysis Details Text
-      analysis_details_text <- "Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of 
-282,185 patients who received chemotherapy and 392,737 patients who did not receive chemotherapy."
+      analysis_details_text <- "Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of 282,185 breast 
+cancer patients who received chemotherapy and 392,737 breast cancer patients who did not receive chemotherapy."
       details_vp <- viewport(layout.pos.row = 9, layout.pos.col = 1)
       pushViewport(details_vp)
-      grid.text(analysis_details_text, x = unit(0.0001, "npc"), y = unit(0.6, "npc"), just = "left", gp = gpar(fontsize = 12))
+      grid.text(analysis_details_text, x = unit(0.0001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       
       # Analysis Results Header
@@ -671,7 +676,7 @@ server <- function(input, output, session) {
           theme_classic() +
           labs(title = "", x = "", y = "Probability of death after 5 years (%)") +
           scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-          scale_fill_manual(values = c("#2ca02c", "#d62728")) +
+          scale_fill_manual(values = c("#d62728","#2ca02c")) +
           theme(
             axis.text.x = element_text(size = 11, color = "black"),
             axis.text.y = element_text(size = 11, color = "black"),
@@ -687,25 +692,47 @@ server <- function(input, output, session) {
       # Conclusion Text
       conclusion_text <- list(
         bquote("• Probability of death after 5 years with chemotherapy: " * .(round(probability_with_chemo() * 100, 1)) * "%, without chemotherapy: " * .(round(probability_without_chemo() * 100, 1)) * "%."),
-        bquote("• Chemotherapy can reduce the relative risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
+        bquote("• Chemotherapy can reduce the absolute risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) * 100, 1)) * "% and the relative risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
       )
       
       text_vp <- viewport(layout.pos.row = 12, layout.pos.col = 1)
       pushViewport(text_vp)
+      
       for (i in 1:length(conclusion_text)) {
-        grid.text(conclusion_text[[i]], x = unit(0.05, "npc"), y = unit(0.8 - (i - 1) * 0.2, "npc"), just = "left", gp = gpar(fontsize = 12))
+        y_position <- unit(0.8 - (i - 1) * 0.2, "npc")
+        
+        if (i == 2) {  # Highlight the second sentence in yellow
+          # Calculate the width of the text for the rectangle
+          text_width <- grobWidth(textGrob(conclusion_text[[i]], gp = gpar(fontsize = 12)))
+          
+          # Draw a rectangle behind the text
+          grid.rect(x = unit(0.05, "npc") + text_width / 2, y = y_position, 
+                    width = text_width, height = unit(1, "lines"), 
+                    just = "center", gp = gpar(fill = "yellow", col = NA))
+          
+          # Draw the text over the rectangle
+          grid.text(conclusion_text[[i]], 
+                    x = unit(0.05, "npc"), 
+                    y = y_position, 
+                    just = "left", 
+                    gp = gpar(fontsize = 12))
+        } else {
+          grid.text(conclusion_text[[i]], 
+                    x = unit(0.05, "npc"), 
+                    y = y_position, 
+                    just = "left", 
+                    gp = gpar(fontsize = 12))
+        }
       }
+      
       popViewport()
       
       # Reference and Copyright
-      #reference <- "Reference:"
-      #reference_text <- "Manuscript submitted for publication"
       copyright_text <- "RecurrenceOnline.com Copyright © 2009-2024"
       ref_vp <- viewport(layout.pos.row = 13, layout.pos.col = 1)
       pushViewport(ref_vp)
       grid.text("Reference:", x = unit(0.0001, "npc"), y = unit(1.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
       grid.text("Manuscript submitted for publication", x = unit(0.13, "npc"), y = unit(1.5, "npc"), just = "left", gp = gpar(fontsize = 12))
-      #grid.text(reference_text, x = unit(0.0001, "npc"), y = unit(1.5, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       copyright_vp <- viewport(layout.pos.row = 14, layout.pos.col = 1)
       pushViewport(copyright_vp)
@@ -716,13 +743,10 @@ server <- function(input, output, session) {
     }
   )
   
-  
-  
   # Open the old recurrence online platform
   observeEvent(input$open_external, {
     browseURL("https://recurrenceonline.com/")
   })
-  
   
 
 }
