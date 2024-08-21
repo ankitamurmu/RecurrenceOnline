@@ -29,11 +29,11 @@ chemo_models <- list()
 nochemo_models <- list()
 
 for (i in 1:4) {
-  model_path <- paste0("D:/PhD%20work/SEER/Shiny%20app/RecurrenceOnline/chemo_h2o_models/chemo_", i)
+  model_path <- paste0(getwd(), "/chemo_h2o_models/chemo_", i)
   chemo_models[[i]] <- h2o.loadModel(URLdecode(model_path))
 }
 for (i in 1:7) {
-  model_path <- paste0("D:/PhD%20work/SEER/Shiny%20app/RecurrenceOnline/nochemo_h2o_models/nochemo_", i)
+  model_path <- paste0(getwd(), "/nochemo_h2o_models/nochemo_", i)
   nochemo_models[[i]] <- h2o.loadModel(URLdecode(model_path))
 }
 
@@ -166,26 +166,16 @@ ui <- fluidPage(
     # External link button aligned to the right
     tags$div(
       class = "header-button",
-      tags$button(
-        type = "button",
+      tags$a(
+        href = "https://recurrenceonline.com/gene-array/",  # Link to the external website
+        target = "_blank",  # Opens the link in a new tab or window
         class = "btn btn-primary",
         style = "color: #fff; background-color: #337ab7; border-color: #2e6da4;",  # Custom button style
-        onclick = "openExternalLink();",  # Call JavaScript function to open URL in default browser
         icon("arrow-right"), "Go to old version"
       )
     )
+    
   ),
-  
-  # Embed JavaScript to open the link in the system's default browser
-  tags$script(HTML("
-    function openExternalLink() {
-      if (window.Shiny && window.Shiny.setInputValue) {
-        Shiny.setInputValue('open_external', Math.random());
-      } else {
-        window.open('https://recurrenceonline.com/', '_blank');
-      }
-    }
-  ")),
   
   # Main layout
   sidebarLayout(
@@ -706,7 +696,7 @@ cancer patients who received chemotherapy and 392,737 breast cancer patients who
           text_width <- grobWidth(textGrob(conclusion_text[[i]], gp = gpar(fontsize = 12)))
           
           # Draw a rectangle behind the text
-          grid.rect(x = unit(0.05, "npc") + text_width / 2, y = y_position, 
+          grid.rect(x = unit(0.05, "npc") + text_width * 0.5, y = y_position, 
                     width = text_width, height = unit(1, "lines"), 
                     just = "center", gp = gpar(fill = "yellow", col = NA))
           
@@ -728,7 +718,8 @@ cancer patients who received chemotherapy and 392,737 breast cancer patients who
       popViewport()
       
       # Reference and Copyright
-      copyright_text <- "RecurrenceOnline.com Copyright © 2009-2024"
+      current_year <- as.integer(format(Sys.Date(), "%Y"))
+      copyright_text <- paste0("RecurrenceOnline.com Copyright © 2009-", current_year)
       ref_vp <- viewport(layout.pos.row = 13, layout.pos.col = 1)
       pushViewport(ref_vp)
       grid.text("Reference:", x = unit(0.0001, "npc"), y = unit(1.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
