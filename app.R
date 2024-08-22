@@ -483,24 +483,24 @@ server <- function(input, output, session) {
   # Define multiple sets of demo data
   demo_data_list <- list(
     list(
-      First_malig = "No", Size = 19, No_of_LN = 19, No_of_posLN = 1, Histology = "Infiltrating duct carcinoma",
-      HER2 = "NA", ESR1 = "NA", PGR = "NA", Stage = 2, Grade = "1",
-      T = 1, M = 0, Surgery = "Yes", Age = 71, Sex = "Female", Race = "White"
+      First_malig = "Yes", Size = 38, No_of_LN = 6, No_of_posLN = 2, Histology = "Infiltrating duct carcinoma",
+      HER2 = "Negative", ESR1 = "Negative", PGR = "Negative", Stage = 4, Grade = "2",
+      T = 2, M = 1, Surgery = "Yes", Age = 36, Sex = "Female", Race = "White"
     ),
     list(
-      First_malig = "Yes", Size = 12, No_of_LN = 1, No_of_posLN = 0, Histology = "Lobular carcinoma",
-      HER2 = "NA", ESR1 = "Positive", PGR = "Positive", Stage = 1, Grade = "2",
-      T = 1, M = 0, Surgery = "Yes", Age = 65, Sex = "Female", Race = "White"
+      First_malig = "Yes", Size = 25, No_of_LN = 4, No_of_posLN = 0, Histology = "Lobular carcinoma",
+      HER2 = "NA", ESR1 = "Positive", PGR = "Positive", Stage = 2, Grade = "1",
+      T = 2, M = 0, Surgery = "Yes", Age = 72, Sex = "Female", Race = "White"
     ),
     list(
-      First_malig = "Yes", Size = 150, No_of_LN = 15, No_of_posLN = 4, Histology = "Mucinous adenocarcinoma",
-      HER2 = "Positive", ESR1 = "Positive", PGR = "NA", Stage = 3, Grade = "3",
-      T = 2, M = 1, Surgery = "No", Age = 59, Sex = "Female", Race = "Black"
+      First_malig = "Yes", Size = 50, No_of_LN = 11, No_of_posLN = 1, Histology = "Mucinous adenocarcinoma",
+      HER2 = "Positive", ESR1 = "Positive", PGR = "Positive", Stage = 3, Grade = "2",
+      T = 3, M = 0, Surgery = "Yes", Age = 52, Sex = "Female", Race = "White"
     ),
     list(
-      First_malig = "No", Size = 25, No_of_LN = 7, No_of_posLN = 1, Histology = "Tubular adenocarcinoma",
-      HER2 = "Negative", ESR1 = "Negative", PGR = "NA", Stage = 2, Grade = "1",
-      T = 1, M = 0, Surgery = "Yes", Age = 58, Sex = "Female", Race = "Asian"
+      First_malig = "Yes", Size = 5, No_of_LN = 5, No_of_posLN = 0, Histology = "Tubular adenocarcinoma",
+      HER2 = "Negative", ESR1 = "Negative", PGR = "Negative", Stage = 1, Grade = "1",
+      T = 1, M = 0, Surgery = "Yes", Age = 60, Sex = "Female", Race = "White"
     )
   )
   
