@@ -171,7 +171,7 @@ ui <- fluidPage(
         target = "_blank",  # Opens the link in a new tab or window
         class = "btn btn-primary",
         style = "color: #fff; background-color: #337ab7; border-color: #2e6da4;",  # Custom button style
-        icon("arrow-right"), "Go to old version"
+        icon("arrow-right"), "Use gene array data"
       )
     )
     
@@ -483,9 +483,9 @@ server <- function(input, output, session) {
   # Define multiple sets of demo data
   demo_data_list <- list(
     list(
-      First_malig = "Yes", Size = 38, No_of_LN = 6, No_of_posLN = 2, Histology = "Infiltrating duct carcinoma",
+      First_malig = "Yes", Size = 38, No_of_LN = 6, No_of_posLN = 2, Histology = "Lobular carcinoma",
       HER2 = "Negative", ESR1 = "Negative", PGR = "Negative", Stage = 4, Grade = "2",
-      T = 2, M = 1, Surgery = "Yes", Age = 36, Sex = "Female", Race = "White"
+      T = 2, M = 0, Surgery = "Yes", Age = 36, Sex = "Female", Race = "White"
     ),
     list(
       First_malig = "Yes", Size = 25, No_of_LN = 4, No_of_posLN = 0, Histology = "Lobular carcinoma",
@@ -493,12 +493,12 @@ server <- function(input, output, session) {
       T = 2, M = 0, Surgery = "Yes", Age = 72, Sex = "Female", Race = "White"
     ),
     list(
-      First_malig = "Yes", Size = 50, No_of_LN = 11, No_of_posLN = 1, Histology = "Mucinous adenocarcinoma",
+      First_malig = "Yes", Size = 50, No_of_LN = 11, No_of_posLN = 1, Histology = "Lobular carcinoma",
       HER2 = "Positive", ESR1 = "Positive", PGR = "Positive", Stage = 3, Grade = "2",
       T = 3, M = 0, Surgery = "Yes", Age = 52, Sex = "Female", Race = "White"
     ),
     list(
-      First_malig = "Yes", Size = 5, No_of_LN = 5, No_of_posLN = 0, Histology = "Tubular adenocarcinoma",
+      First_malig = "Yes", Size = 5, No_of_LN = 5, No_of_posLN = 0, Histology = "Lobular carcinoma",
       HER2 = "Negative", ESR1 = "Negative", PGR = "Negative", Stage = 1, Grade = "1",
       T = 1, M = 0, Surgery = "Yes", Age = 60, Sex = "Female", Race = "White"
     )
