@@ -3,11 +3,11 @@ library(h2o)
 # Initialize H2O
 h2o.init()
 
-
+setwd("D:/PhD work/SEER/data/h2o_models/chemo")
 # Define file paths and load files
-file_paths <- paste0("D:/PhD work/SEER/H2O/datasets/Chemo_0_split", 1:4, ".csv")
+file_paths <- paste0("D:/PhD work/SEER/data/h2o_datasets/Chemo_0_split", 1:4, ".csv")
 alive_datasets <- lapply(file_paths, h2o.importFile)
-dead_dataset <- h2o.importFile("D:/PhD work/SEER/H2O/datasets/Chemo_1.csv")
+dead_dataset <- h2o.importFile("D:/PhD work/SEER/data/h2o_datasets/Chemo_1.csv")
 
 # Function to merge alive and dead datasets, and process data
 process_data <- function(alive_data, dead_data) {
@@ -121,7 +121,7 @@ roc_curves <- lapply(seq_along(models), function(i) {
 plot(roc_curves[[1]]$fpr, roc_curves[[1]]$tpr, type = "l", col = "blue", lwd = 2, main = "ROC Curve - Chemo", xlab = "False Positive Rate", ylab = "True Positive Rate")
 
 
-#dev.print(png, "GB_chemo.png", width = 5, height = 4, units = "in", res = 600)
+dev.print(png, "GB_chemo.png", width = 5, height = 4, units = "in", res = 600)
 
 #show average AUC
 avg_auc <- mean(auc_values)
@@ -156,11 +156,11 @@ for (i in seq_along(predictions_with_ids)) {
 }
 
 ######################No chemo################################
-
+setwd("D:/PhD work/SEER/data/h2o_models/nochemo")
 # Define file paths and load files
-file_paths <- paste0("D:/PhD work/SEER/H2O/datasets/NoChemo_0_split", 1:7, ".csv")
+file_paths <- paste0("D:/PhD work/SEER/data/h2o_datasets/NoChemo_0_split", 1:7, ".csv")
 alive_datasets <- lapply(file_paths, h2o.importFile)
-dead_dataset <- h2o.importFile("D:/PhD work/SEER/H2O/datasets/NoChemo_1.csv")
+dead_dataset <- h2o.importFile("D:/PhD work/SEER/data/h2o_datasets/NoChemo_1.csv")
 
 # Function to merge alive and dead datasets, and process data
 process_data <- function(alive_data, dead_data) {
@@ -237,6 +237,9 @@ balanced_accuracies <- sapply(confusion_matrices, calculate_balanced_accuracy)
 # Print balanced accuracies
 sapply(seq_along(balanced_accuracies), function(i) cat("Balanced Accuracy for Model", i, ":", balanced_accuracies[i], "\n"))
 
+# Plot ROC curves and calculate AUC
+auc_values <- sapply(models, function(model) h2o.auc(model, xval = TRUE))
+
 # Function to get ROC curve data 
 roc_data <- function(model, data) {
   perf <- h2o.performance(model, data)
@@ -298,43 +301,45 @@ for (i in seq_along(predictions_with_ids)) {
 
 #Chemo
 
-alive_part4 <- h2o.importFile ("D:/PhD work/SEER/H2O/datasets/Chemo_0_split4.csv")
-nochemo_model_1 <- h2o.loadModel("D:/PhD work/SEER/H2O/nochemo_h2o_models/nochemo_1")
-chemo_model_1 <- h2o.loadModel("D:/PhD work/SEER/H2O/chemo_h2o_models/chemo_1")
+alive_part4 <- h2o.importFile ("D:/PhD work/SEER/data/h2o_datasets/Chemo_0_split4.csv")
+nochemo_model_1 <- h2o.loadModel("D:/PhD work/SEER/data/h2o_models/nochemo/nochemo_1")
+chemo_model_1 <- h2o.loadModel("D:/PhD work/SEER/data/h2o_models/chemo/chemo_1")
 
 #part4 alive chemo patients for prediction
 #no chemo part 1 model as training
 pred_test1 <- h2o.predict(nochemo_model_1,alive_part4)#no chemo predictions
 
 #chemo part 1 model as training
-#chemo part 4 patients for prediction
+#chemo alive part 4 patients for prediction
 pred_test2 <- h2o.predict(chemo_model_1,alive_part4)#chemo predictions
 
 pred_test1 <- as.data.frame(pred_test1)
 pred_test2 <- as.data.frame(pred_test2)
+alive_part4 <- as.data.frame(alive_part4)
 
 #combine the predictions with patient id
-pred_val1 <- cbind(alive_part4$PatientID, pred_test1)
-pred_val2 <- cbind(alive_part4$PatientID, pred_test2)
+pred_val1 <- cbind(alive_part4$PatientID, pred_test1$p1)
+pred_val2 <- cbind(alive_part4$PatientID, pred_test2$p1)
 
-write.csv(pred_val1, "NoChemo_pred_val.csv")
-write.csv(pred_val2, "Chemo_pred_val.csv")
+write.csv(pred_val1, "D:/PhD work/SEER/data/h2o_models/validation/NoChemo_pred_val.csv")
+write.csv(pred_val2, "D:/PhD work/SEER/data/h2o_models/validation/Chemo_pred_val.csv")
 #make an excel file and show the chemo and no chemo predictions and check the difference (nochemo-chemo)
-
+#this will be chemo alive test validation predictions
 
 #No chemo
 
 #No chemo dead 
 #chemo part 1 model
 
-dead_nochemo <- h2o.importFile ("D:/PhD work/SEER/H2O/datasets/NoChemo_1.csv")
+dead_nochemo <- h2o.importFile ("D:/PhD work/SEER/data/h2o_datasets/NoChemo_1.csv")
 pred_test3 <- h2o.predict(chemo_model_1,dead_nochemo)
 
-pred_test3 <- as.data.frame(pred_test3)
 dead_nochemo <- as.data.frame(dead_nochemo)
+pred_test3 <- as.data.frame(pred_test3)
 
 #combine the predictions with patient id
-pred_val3 <- cbind(dead_nochemo$PatientID, pred_test3)#chemo predictions
+pred_val3 <- cbind(dead_nochemo$PatientID, pred_test3$p1)#chemo predictions
 
-write.csv(pred_val3, "Chemo_pred_val2.csv") #combine with No chemo model 1 cross validation predictions
+write.csv(pred_val3, "D:/PhD work/SEER/data/h2o_models/validation/Chemo_pred_for_nochemo_val.csv") #combine with No chemo model 1 cross validation predictions (only for "1" of bad prognosis)
 #make an excel file and show the chemo and no chemo predictions and check the difference (nochemo-chemo)
+#this will be no chemo dead test validation predictions
