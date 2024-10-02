@@ -23,6 +23,7 @@ library(htmltools) # for html tags
 library(grid) #for the PDF content
 library(rvest)  # Load the rvest package for HTML-to-text conversion
 library(gridExtra) #for the PDF content
+library(shinyjs)
 
 # Load models
 chemo_models <- list()
@@ -147,6 +148,10 @@ ui <- fluidPage(
     }
     .highlight {
     background-color: yellow; /* for last point of conclusion */
+    }
+    .invalid-input {
+        border: 2px solid red !important;
+      }
 
     "))
   ),
@@ -193,7 +198,7 @@ ui <- fluidPage(
                    radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Male", "Female"), selected = "Female", inline = TRUE),
                    radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = "White", inline = TRUE),
                    radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = "Yes"),
-                   numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor size (mm)</span>"), min = 0, max = 989, "")
+                   numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor size (mm)</span>"), min = 0, max = 400, "")
                  )
                ),
                column(
@@ -324,6 +329,71 @@ server <- function(input, output, session) {
     )
     
     
+  })
+
+  # Observe the inputs and show warning popups if values exceed limits
+  observe({
+    # Check if the number of positive lymph nodes is valid
+    if (!is.null(input$No_of_posLN) && !is.na(input$No_of_posLN) && input$No_of_posLN > 90) {
+      # Turn the input field red by adding the 'invalid-input' class
+      runjs("$('#No_of_posLN').addClass('invalid-input');")
+      
+      # Show a popup warning
+      showModal(
+        modalDialog(
+          title = strong("Warning", style = "font-size:24px; color: red;"),
+          p("Invalid number of positive lymph nodes", style = "font-size:16px"),
+          footer = modalButton("Close")
+        )
+      )
+      
+      # Optionally reset the input to the max allowed value
+      updateNumericInput(session, "No_of_posLN", value = 0)
+      
+    } else {
+      # Remove the red border if the value is within the valid range
+      runjs("$('#No_of_posLN').removeClass('invalid-input');")
+    }
+  })
+  
+  observe({
+    # Check if the number of lymph nodes is valid
+    if (!is.null(input$No_of_LN) && !is.na(input$No_of_LN) && input$No_of_LN > 90) {
+      runjs("$('#No_of_LN').addClass('invalid-input');")
+      
+      showModal(
+        modalDialog(
+          title = strong("Warning", style = "font-size:24px; color: red;"),
+          p("Invalid number of lymph nodes", style = "font-size:16px"),
+          footer = modalButton("Close")
+        )
+      )
+      
+      updateNumericInput(session, "No_of_LN", value = 0)
+      
+    } else {
+      runjs("$('#No_of_LN').removeClass('invalid-input');")
+    }
+  })
+  
+  observe({
+    # Check if the tumor size is valid
+    if (!is.null(input$Size) && !is.na(input$Size) && input$Size > 400) {
+      runjs("$('#Size').addClass('invalid-input');")
+      
+      showModal(
+        modalDialog(
+          title = strong("Warning", style = "font-size:24px; color: red;"),
+          p("Invalid tumor size", style = "font-size:16px"),
+          footer = modalButton("Close")
+        )
+      )
+      
+      updateNumericInput(session, "Size", value = 0)
+      
+    } else {
+      runjs("$('#Size').removeClass('invalid-input');")
+    }
   })
   
   # Define the model lists for prediction
