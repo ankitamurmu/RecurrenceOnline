@@ -1,6 +1,6 @@
 ##################AI classifier: RECURRENCE ONLINE#############################
 #Main steps:
-#Step1: Load the saved h2o machine learning chemo and no chemo models
+#Step1: Load the saved gradient boosting machine learning chemo and no chemo models
 #Step2: UI interface 
 # 1. Create the header, footer, sidebar panel for input values and main panel for results
 # 2. Create action buttons to load random data, submit the input values for prediction and reset the input values
@@ -16,26 +16,33 @@ library(shiny)
 library(shinycssloaders)# for spinner
 library(shinybusy)
 library(ggplot2)  # For plotting
-library(h2o) #for machine learning predictions
-h2o.init() # run h2o cluster
 library(bslib)
 library(htmltools) # for html tags
 library(grid) #for the PDF content
 library(rvest)  # Load the rvest package for HTML-to-text conversion
 library(gridExtra) #for the PDF content
 library(shinyjs)
+library(reticulate) #for python models
+#reticulate::py_config()
+reticulate::py_require("joblib")
+reticulate::py_require("pandas")
+reticulate::py_require("scikit-learn == 1.6.1") #because models are from this version
+
+pd <- import("pandas")
+joblib <- import("joblib")
 
 # Load models
-chemo_models <- list()
-nochemo_models <- list()
+chemo_model <- list()
+nochemo_model <- list()
 
-for (i in 1:4) {
-  model_path <- paste0(getwd(), "/chemo_h2o_models/chemo_", i)
-  chemo_models[[i]] <- h2o.loadModel(URLdecode(model_path))
+for (i in 1:6) {
+  model_path <- paste0(getwd(), "/chemo_gb_models/chemo_fullmodel_split_", i, ".joblib")
+  chemo_model[[i]] <- joblib$load(URLdecode(model_path))
 }
-for (i in 1:7) {
-  model_path <- paste0(getwd(), "/nochemo_h2o_models/nochemo_", i)
-  nochemo_models[[i]] <- h2o.loadModel(URLdecode(model_path))
+
+for (i in 1:9) {
+  model_path <- paste0(getwd(), "/nochemo_gb_models/nochemo_fullmodel_split_", i, ".joblib")
+  nochemo_model[[i]] <- joblib$load(URLdecode(model_path))
 }
 
 ############################UI#####################################################
@@ -47,113 +54,131 @@ current_year <- format(Sys.Date(), "%Y")
 ui <- fluidPage(
   # Custom CSS for input elements and layout
   tags$head(
-    tags$style(HTML("
-    .header {
-    padding: 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: #fff; /* Text color */
-    height: 60px; /* Height of the header */
-    margin-bottom: 30px; /* Add space below the header */
-    }
-    .header-content {
-    display: flex;
-    align-items: center;
-    }
-    .header-logo {
-    margin-right: 15px;
-    }
-    .header-text {
-    display: flex;
-    flex-direction: column;
-    }
-    .header-title {
-    margin: 0;
-    /*cursor: pointer;*/
-    font-size: 30px; /* Adjust title font size */
-    font-weight: bold; /* Make title bold */
-    color: #000000;
-    }
-    .header-subtitle {
-    margin: 0;
-    font-size: 14px; /* Adjust subtitle font size */
-    color: #404040; /* Text color */
-    }
-    .header-button {
-    text-align: right; 
-    margin-left: auto; /* Pushes the button to the far right */
-    }
-    .input-box {
-    background-color: #FAF3E0; 
-    border: 1px solid #ddd; /* Optional: Add border for clarity */
-    }
-    .selectize-input,
-    .radio-inline {
-    font-size: 13px !important; /* Change this value to adjust the font size of choices */
-    color: #000000;
-    }
-    .selectize-dropdown .selectize-dropdown-content {
-    font-size: 13px !important; /* Adjust font size in dropdown list */
-    color: #000000;
-    }
-    /* footer of the webpage */
-    .footer-with-bar {
-    font-size: 16px;
-    text-align: center;
-    color: #555;
-    margin-top: 20px;
-    padding: 10px;
-    background-color: #337ab7; /* Background color of the footer bar */
-    border-color: #2e6da4;
-    }
+  tags$style(HTML("
+  .header {
+  padding: 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff; /* Text color */
+  height: 60px; /* Height of the header */
+  margin-bottom: 15px; /* Add space below the header */
+  }
+  .header-content {
+  display: flex;
+  align-items: center;
+  }
+  
+  .header-logo {
+  margin-right: 15px;
+  }
+  
+  .header-text {
+  display: flex;
+  flex-direction: column;
+  }
+  
+  .header-title {
+  margin: 0;
+  /*cursor: pointer;*/
+  font-size: 30px; /* Adjust title font size */
+  font-weight: bold; /* Make title bold */
+  color: #000000;
+  }
+  
+  .header-subtitle {
+  margin: 0;
+  font-size: 14px; /* Adjust subtitle font size */
+  color: #404040; /* Text color */
+  }
+  
+  .header-button {
+  text-align: right; 
+  margin-left: auto; /* Pushes the button to the far right */
+  }
+  
+  .input-box {
+  background-color: #FAF3E0; 
+  border: 1px solid #ddd; /* Optional: Add border for clarity */
+  max-width: 800px;
+  min-height: 80px;
+  }
+    
+  .selectize-input,
+  .radio-inline {
+  font-size: 13px; /* Change this value to adjust the font size of choices */
+  color: #000000;
+  }
+  .selectize-dropdown .selectize-dropdown-content {
+  font-size: 13px; /* Adjust font size in dropdown list */
+  color: #000000;
+  }
+  
+  /* footer of the webpage */
+  .footer-with-bar {
+  font-size: 16px;
+  text-align: center;
+  color: #555;
+  margin-top: 3px;
+  padding: 3px;
+  background-color: #337ab7; /* Background color of the footer bar */
+  border-color: #2e6da4;
+  }
 
-    /* Adjustments for radio buttons and their labels */
-    .radio-inline label,
-    .radio label {
-    color: #000000; /* Change this to your desired color */
-    }
-    /* Adjust the color of the action buttons */
-    .action-buttons .btn-primary {
-    background-color: #000000; /* Change this to your desired color */
-    border-color: #000000;
-    }
-    .action-buttons {
-    text-align: center; /* Center-align the action buttons */
-    }
-    /* Red asterisk for mandatory fields */
-    .mandatory-field::after {
-    content: '*';
-    color: red;
-    margin-right: 5px;
-    font-size: 18px; /* Adjust asterisk size */
-    }
-    /* Terms of use checkbox */
-    .terms-checkbox {
-      display: flex;
-      justify-content: center;
-      margin-bottom: 2px;
-      margin-top: -2px;
-    }
-    .terms-checkbox label {
-      font-size: 13px;
-      color: #000;
-    }
-    .terms-checkbox a {
-      color: #337ab7;
-      text-decoration: underline;
-    }
-    .terms-checkbox a:hover {
-      color: #23527c;
-    }
-    .highlight {
-    background-color: yellow; /* for last point of conclusion */
-    }
-    .invalid-input {
-        border: 2px solid red !important;
-      }
+  /* Adjustments for radio buttons and their labels */
+  .radio-inline label,
+  .radio label {
+  color: #000000; /* Change this to your desired color */
+  }
+  
+  /* Adjust the color of the action buttons */
+  .action-buttons .btn-primary {
+  background-color: #000000; /* Change this to your desired color */
+  border-color: #000000;
+  }
+  
+  .action-buttons {
+  text-align: center; /* Center-align the action buttons */
+  }
+  
+  /* Red asterisk for mandatory fields */
+  .mandatory-field::after {
+  content: '*';
+  color: red;
+  margin-right: 3px;
+  font-size: 14px; /* Adjust asterisk size */
+  }
+  
+  /* Terms of use checkbox */
+  .terms-checkbox {
+  display: flex;
+  justify-content: center;
+  #margin-bottom: 2px;
+  #margin-top: 4px;
+  }
 
-    "))
+  .terms-checkbox label {
+  font-size: 13px;
+  color: #000;
+  }
+  
+  .terms-checkbox a {
+  color: #337ab7;
+  text-decoration: underline;
+  }
+  
+  .terms-checkbox a:hover {
+  color: #23527c;
+  }
+    
+  .highlight {
+  background-color: yellow; /* for last point of conclusion */
+  }
+    
+  .invalid-input {
+  border: 2px solid red;
+  }
+                  "))
   ),
   
   # Header with logo, title, and external link as button
@@ -165,7 +190,7 @@ ui <- fluidPage(
       tags$div(
         class = "header-text",
         tags$h2("Recurrence Online", class = "header-title"),
-        tags$h4("Predict the Benefit from Chemotherapy in Breast Cancer", class = "header-subtitle")
+        tags$h4("Predict the Benefit of Chemotherapy in Breast Cancer", class = "header-subtitle")
       )
     ),
     # External link button aligned to the right
@@ -182,78 +207,73 @@ ui <- fluidPage(
     
   ),
   
-  # Main layout
   sidebarLayout(
     sidebarPanel(
+      width = 7,
       class = "input-box",
-      width = 6, # Adjust width as needed for sidebar
-      # Input fields within the sidebarPanel
-      fluidRow(tags$style("[type = 'number'] {font-size:13px}"), #font size of numeric input values
-               column(
-                 width = 4,
-                 card(
-                   radioButtons("First_malig", HTML("<span style='font-size: 13px;'>Is this the first malignancy?</span>"), choices = c("Yes", "No", "NA"), selected = "Yes", inline = TRUE),
-                   sliderInput("Age", HTML("<span style='font-size: 13px' class = 'mandatory-field' id = 'age'>Age at diagnosis (18-100)</span>"), 
-                               value = 65, min = 18, max = 100, step = 1, ticks = FALSE),
-                   radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Male", "Female"), selected = "Female", inline = TRUE),
-                   radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = "White", inline = TRUE),
-                   radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = "Yes"),
-                   numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor size (mm)</span>"), min = 0, max = 400, "")
-                 )
-               ),
-               column(
-                 width = 4,
-                 card(
-                   numericInput("No_of_LN", HTML("<span style='font-size: 13px' class='mandatory-field' id='ln_investigated_label'>Lymph nodes investigated</span>"), min = 0, max = 90, ""),
-                   numericInput("No_of_posLN", HTML("<span style='font-size: 13px' class='mandatory-field' id='pos_ln_label'>Positive lymph nodes</span>"), min = 0, max = 90, ""),
-                   radioButtons("HER2", HTML("<span style='font-size: 13px;'>HER2 status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
-                   radioButtons("ESR1", HTML("<span style='font-size: 13px;'>Estrogen receptor status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
-                   radioButtons("PGR", HTML("<span style='font-size: 13px;'>Progesterone receptor status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE)
-                   
-                 )
-               ),
-               column(
-                 width = 4,
-                 card(
-                   selectInput("Histology", HTML("<span style='font-size: 13px' class='mandatory-field' id='histology'>Histology</span>"), choices = c("Infiltrating duct carcinoma", "Lobular carcinoma", 
-                                                                                                                 "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others"), selected = "Infiltrating duct carcinoma", selectize = FALSE),
-                   radioButtons("Stage", HTML("<span style='font-size: 13px;'>Stage</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE, selected = "NA"),
-                   radioButtons("Grade", HTML("<span style='font-size: 13px;'>Grade</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE,selected = "NA"),
-                   radioButtons("T", HTML("<span style='font-size: 13px;'>T</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE,selected = "NA"),
-                   radioButtons("M", HTML("<span style='font-size: 13px;'>M</span>"), choices = c("0", "1","NA"), inline = TRUE, selected = "NA")
-                 )
-               )
-      ),
-      
-      
-      # Action buttons placed below the input fields
       fluidRow(
         column(
-          width = 12,
-          tags$div(
-            class = "terms-checkbox",
-            checkboxInput("terms_checkbox", HTML("<span>Please read and accept the <a href='https://recurrenceonline.com/?q=node/44' target='_blank'>terms of use</a> <span class='mandatory-field'></span></span>"), value = FALSE)
-          ),
-          tags$div(
-            class = "action-buttons", # Apply action-buttons class for CSS adjustments
-            actionButton("submitbutton", "Submit", icon = icon("play"),
-                         style = "color: #fff; background-color: #03A892; border-color: #DFD9DF"),
-            actionButton("resetbutton", "Reset", icon = icon("refresh")),
-            actionButton("demobutton","Load random data", icon = icon("table"))
-            
+          width = 8,
+          h2("Clinical Pathology"),
+          wellPanel(
+            fluidRow(
+              column(
+                width = 6,
+                #selectInput("Histology", HTML("<span style='font-size: 13px' class='mandatory-field' id='histology'>Histology</span>"), choices = c("Infiltrating ductal carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
+                selectInput("Histology", HTML("<span style='font-size: 13px;'>Histology</span>"), choices = c("Infiltrating ductal carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
+                radioButtons("Stage", HTML("<span style='font-size: 13px;'>Stage</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE, selected = "NA"),
+                radioButtons("Grade", HTML("<span style='font-size: 13px;'>Grade</span>"), choices = c("I", "II", "III", "IV", "NA"), inline = TRUE,selected = "NA"),
+                radioButtons("T", HTML("<span style='font-size: 13px;'>T</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE,selected = "NA"),
+                radioButtons("M", HTML("<span style='font-size: 13px;'>M</span>"), choices = c("0", "1","NA"), inline = TRUE, selected = "NA")
+              ),
+              column(
+                width = 6,
+                #numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor size (mm)</span>"), min = 0, max = 400, ""),
+                numericInput("Size", HTML("<span style='font-size: 13px;'>Tumor size (mm)</span>"), min = 0, max = 400, ""),
+                #numericInput("Lymph_node_positive", HTML("<span style='font-size: 13px' class='mandatory-field' id='pos_ln_label'>Positive lymph nodes</span>"), min = 0, max = 90, ""),
+                numericInput("Lymph_node_positive", HTML("<span style='font-size: 13px;'>Positive lymph nodes</span>"), min = 0, max = 90, ""),
+                radioButtons("HER2_status", HTML("<span style='font-size: 13px;'>HER2 status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
+                radioButtons("ESR_status", HTML("<span style='font-size: 13px;'>Estrogen receptor status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
+                radioButtons("PGR_status", HTML("<span style='font-size: 13px;'>Progesterone receptor status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE)
+              )
+            )
+          )
+        ),
+        
+        # Demographics panel
+        column(
+          width = 4,
+          h2("Demographics"),
+          wellPanel(
+            sliderInput("Age", HTML("<span style='font-size: 13px;'>Age at diagnosis (18-90)</span>"), 
+                        value = 60, min = 18, max = 90, step = 1, ticks = FALSE),
+            radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Female", "Male"), selected = "Female", inline = TRUE),
+            radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = "White", inline = TRUE),
+            radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = "Yes")
           )
         )
-      )
-    ),
+      ),
+      
+      tags$div(
+        class = "terms-checkbox",
+        checkboxInput("terms_checkbox", HTML("<span>Please read and accept the <a href='https://recurrenceonline.com/?q=node/44' target='_blank'>terms of use</a> <span class='mandatory-field'></span></span>"), value = FALSE)
+        ),
+      tags$div(
+        class = "action-buttons",
+        actionButton("submitbutton", "Submit", icon = icon("play"), style = "color: #fff; background-color: #03A892; border-color: #DFD9DF"),
+        actionButton("resetbutton", "Reset", icon = icon("refresh")),
+        actionButton("demobutton","Load random data", icon = icon("table"))
+        )
+      ),
     
     # For displaying results, error messages
     mainPanel(
-      width = 6,
+      width = 5,
       tags$div(
         style = "margin-left: 20px; height: 60%; width: 92%",  # Add margin to top of the result output
         tags$div(style = "color: red;", textOutput("validation_message")),
         textOutput("contents"),
-        withSpinner(plotOutput("barplot",height = "400px", width = "550px")),
+        withSpinner(plotOutput("barplot",height = "300px", width = "500px")),
         uiOutput("conclusion_text"), # Placeholder for dynamic conclusion text
         
         tags$div(
@@ -266,18 +286,15 @@ ui <- fluidPage(
     
   ),
   
-  # Footer
   tags$footer(
     class = "footer-with-bar",
-    style = "color: white;", # Adjust text color in the footer bar
+    style = "color: white;",
     tags$p(
-      HTML(paste("Copyright &copy; 2009 -", current_year, " | ", "RecurrenceOnline.com", " | ", "All rights reserved", " | ", "How to cite", " | ",
-                 tags$a(href = "mailto:gyorffy.balazs@yahoo.com", "Contact", style = "color: inherit;"))
+      HTML(paste("Copyright &copy; 2009 -", current_year, " | RecurrenceOnline.com | All rights reserved | How to cite | ",
+                 tags$a(href = "mailto:gyorffy.balazs@yahoo.com", "Contact", style = "color: inherit;")))
       )
     )
   )
-  
-)
 
 
 ##################################SERVER#####################################################
@@ -291,14 +308,13 @@ server <- function(input, output, session) {
   
   # Mappings from categorical to numerical values
   mappings <- list(
-    Histology = c("Infiltrating duct carcinoma" = 1, "Lobular carcinoma" = 2,
+    Histology = c("Infiltrating ductal carcinoma" = 1, "Lobular carcinoma" = 2,
                   "Mucinous adenocarcinoma" = 3, "Tubular adenocarcinoma" = 4, "Others" = 5),
-    HER2 = c("Positive" = 1, "Negative" = 0, "NA" = NA),
-    ESR1 = c("Positive" = 1, "Negative" = 0, "NA" = NA),
-    PGR = c("Positive" = 1, "Negative" = 0, "NA" = NA),
-    Grade = c("1" = 1, "2" = 2, "3" = 3, "4" = 4, "NA" = NA),
-    First_malig = c("Yes" = 1, "No" = 0, "NA" = NA),
-    Sex = c("Male" = 1, "Female" = 0),
+    HER2_status = c("Positive" = 1, "Negative" = 0, "NA" = NA),
+    ESR_status = c("Positive" = 1, "Negative" = 0, "NA" = NA),
+    PGR_status = c("Positive" = 1, "Negative" = 0, "NA" = NA),
+    Grade = c("I" = 1, "II" = 2, "III" = 3, "IV" = 4, "NA" = NA),
+    Sex = c("Female" = 0, "Male" = 1),
     Race = c("White" = 1, "Black" = 2, "Asian" = 3),
     Surgery = c("Yes" = 1, "No" = 0)
   )
@@ -308,97 +324,90 @@ server <- function(input, output, session) {
 
     # Convert inputs to a data frame
     data <- data.frame(
-      Age = as.numeric(input$Age),
-      Sex = mappings$Sex[input$Sex],
-      Race = mappings$Race[input$Race],
-      First_malig = mappings$First_malig[input$First_malig],
-      Size = as.numeric(input$Size),
-      No_of_LN = as.numeric(input$No_of_LN),
-      No_of_posLN = as.numeric(input$No_of_posLN),
       Histology = mappings$Histology[input$Histology],
-      HER2 = mappings$HER2[input$HER2],
-      ESR1 = mappings$ESR1[input$ESR1],
-      PGR = mappings$PGR[input$PGR],
+      HER2_status = mappings$HER2_status[input$HER2_status],
+      ESR_status = mappings$ESR_status[input$ESR_status],
+      PGR_status = mappings$PGR_status[input$PGR_status],
+      Size = as.numeric(input$Size),
+      Lymph_node_positive = as.numeric(input$Lymph_node_positive),
       Stage = as.numeric(input$Stage),
       Grade = mappings$Grade[input$Grade],
       T = as.numeric(input$T),
       M = as.numeric(input$M),
+      Age = as.numeric(input$Age),
+      Sex = mappings$Sex[input$Sex],
+      Race = mappings$Race[input$Race],
       Surgery = mappings$Surgery[input$Surgery],
-      Diag_year = NA,
       stringsAsFactors = FALSE
     )
     
     
   })
-
+  
   # Observe the inputs and show warning popups if values exceed limits
   observe({
     # Check if the number of positive lymph nodes is valid
-    if (!is.null(input$No_of_posLN) && !is.na(input$No_of_posLN) && input$No_of_posLN > 90) {
+    if (!is.null(input$Lymph_node_positive) && !is.na(input$Lymph_node_positive) && input$Lymph_node_positive > 90) {
       # Turn the input field red by adding the 'invalid-input' class
-      runjs("$('#No_of_posLN').addClass('invalid-input');")
-      
-      # Show a popup warning
-      showModal(
-        modalDialog(
-          title = strong("Warning", style = "font-size:24px; color: red;"),
-          p("Invalid number of positive lymph nodes", style = "font-size:16px"),
-          footer = modalButton("Close")
+      if(input$Lymph_node_positive > 90){
+        # Show a popup warning
+        showModal(
+          modalDialog(
+            title = strong("Warning", style = "font-size:24px; color: red;"),
+            p("Invalid number of positive lymph nodes", style = "font-size:16px"),
+            footer = modalButton("Close")
+            )
+          )
+        #reset the input to the max allowed value
+        updateNumericInput(
+          session, "Lymph_node_positive", 
+          value = 0
         )
-      )
-      
-      # Optionally reset the input to the max allowed value
-      updateNumericInput(session, "No_of_posLN", value = 0)
-      
-    } else {
-      # Remove the red border if the value is within the valid range
-      runjs("$('#No_of_posLN').removeClass('invalid-input');")
-    }
-  })
-  
-  observe({
-    # Check if the number of lymph nodes is valid
-    if (!is.null(input$No_of_LN) && !is.na(input$No_of_LN) && input$No_of_LN > 90) {
-      runjs("$('#No_of_LN').addClass('invalid-input');")
-      
-      showModal(
-        modalDialog(
-          title = strong("Warning", style = "font-size:24px; color: red;"),
-          p("Invalid number of lymph nodes", style = "font-size:16px"),
-          footer = modalButton("Close")
-        )
-      )
-      
-      updateNumericInput(session, "No_of_LN", value = 0)
-      
-    } else {
-      runjs("$('#No_of_LN').removeClass('invalid-input');")
-    }
+      }
+        else{
+          updateNumericInput(
+            session, "Lymoh_node_positive",
+            label = "Positive lymph nodes"
+          )
+          
+        }
+      }
+
   })
   
   observe({
     # Check if the tumor size is valid
     if (!is.null(input$Size) && !is.na(input$Size) && input$Size > 400) {
-      runjs("$('#Size').addClass('invalid-input');")
-      
-      showModal(
-        modalDialog(
-          title = strong("Warning", style = "font-size:24px; color: red;"),
-          p("Invalid tumor size", style = "font-size:16px"),
-          footer = modalButton("Close")
+      if(input$Size > 400){
+        # Show a popup warning
+        showModal(
+          modalDialog(
+            title = strong("Warning", style = "font-size:24px; color: red;"),
+            p("Invalid tumor size", style = "font-size:16px"),
+            footer = modalButton("Close")
+          )
         )
-      )
-      
-      updateNumericInput(session, "Size", value = 0)
-      
-    } else {
-      runjs("$('#Size').removeClass('invalid-input');")
+        #reset the input to the max allowed value
+        updateNumericInput(
+          session, "Size", 
+          value = 0
+        )
+      }
+      else{
+        updateNumericInput(
+          session, "Size",
+          label = "Tumor size (mm)"
+        )
+        
+      }
     }
+    
   })
   
+  
   # Define the model lists for prediction
-  models_with_chemo <- chemo_models  
-  models_without_chemo <- nochemo_models 
+  models_with_chemo <- chemo_model  
+  models_without_chemo <- nochemo_model 
   
   # Variables to hold probabilities
   probability_with_chemo <- reactiveVal(NULL)
@@ -419,12 +428,12 @@ server <- function(input, output, session) {
     )
     
     # Combined validation for required fields
-    validate(
-      need(input$No_of_posLN != "" && input$No_of_LN != "" && input$Size != "", {
-        output$validation_message <- renderText("All marked fields are required!")
-        FALSE
-      })
-    )
+    #validate(
+      #need(input$Lymph_node_positive != "" && input$Size != "", {
+        #output$validation_message <- renderText("All marked fields are required!")
+        #FALSE
+      #})
+    #)
     
     output$validation_message <- renderText("") # Clear validation messages if validation passes
     
@@ -434,21 +443,25 @@ server <- function(input, output, session) {
     
     # Function to predict probability using a list of models
     predict_probability <- function(models, data) {
+      #data_matrix <- as.matrix(data)
+      X_input <- pd$DataFrame(data)
       probabilities <- sapply(models, function(model) {
-        prediction <- h2o.predict(model, as.h2o(data))
-        as.vector(prediction$p1)
+        prediction <- model$predict_proba(data)
+        1 - as.numeric(prediction[,2]) #probability of survival
+        #as.vector(prediction)  # Ensure numeric vector
       })
       mean(probabilities, na.rm = TRUE)
     }
     
+    
     # Calculate probabilities for both scenarios
-    probability_with_chemo(predict_probability(chemo_models, data))
-    probability_without_chemo(predict_probability(nochemo_models, data))
+    probability_with_chemo(predict_probability(chemo_model, data))
+    probability_without_chemo(predict_probability(nochemo_model, data))
     
     predictions <- data.frame(
-      Scenario = factor(c("Without chemotherapy", "With chemotherapy"), 
-                        levels = c("Without chemotherapy", "With chemotherapy")),
-      Probability = c(probability_without_chemo(), probability_with_chemo())
+      Scenario = factor(c("With chemotherapy", "Without chemotherapy"), 
+                        levels = c("With chemotherapy", "Without chemotherapy")),
+      Probability = c(probability_with_chemo(), probability_without_chemo())
     )
     
     plot_data(predictions)
@@ -466,9 +479,9 @@ server <- function(input, output, session) {
                 vjust = -0.5, color = "black", size = 6) +
       theme_classic() +
       labs(title = "RESULTS",
-           x = "", y = "Probability of death after 5 years (%)") +
+           x = "", y = "Probability of survival after 5 years (%)") +
       scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-      scale_fill_manual(values = c("#d62728","#2ca02c")) +  
+      scale_fill_manual(values = c("#2ca02c","#d62728")) +  
       theme(
         plot.title = element_text(size = 20, hjust = 0.5, color = "black"),  
         axis.text.x = element_text(size = 16, color = "black"),  
@@ -484,20 +497,20 @@ server <- function(input, output, session) {
   output$conclusion_text <- renderUI({
     req(probability_with_chemo(), probability_without_chemo())
     
-    absolute_reduction <- round((probability_without_chemo() - probability_with_chemo()) * 100, 1)  
-    relative_reduction <- round(((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo()) * 100, 1)
+    absolute_increase <- round((probability_with_chemo() - probability_without_chemo()) * 100, 1)
+    relative_increase <- round(((probability_with_chemo() - probability_without_chemo()) / probability_without_chemo()) * 100, 1)
     
     with_chemo <- round(probability_with_chemo() * 100, 1)
     without_chemo <- round(probability_without_chemo() * 100, 1)
     
-    if (probability_with_chemo() < probability_without_chemo()) {
+    if (probability_with_chemo() > probability_without_chemo()) {
       conclusion <- HTML(paste(
         "<dl>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
-        "<li>Gradient boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> breast cancer patients who received chemotherapy and <strong>392,737</strong> breast cancer patients who did not receive chemotherapy.</li>",
-        "<li>Probability of death after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
-        "<li><span class='highlight'>Chemotherapy can reduce the absolute risk of death by <strong>", absolute_reduction, "%</strong> and relative risk of death by <strong>", relative_reduction, "%</strong>.</span></li>",  # Added span with class 'highlight'
+        "<li>Gradient boosting was employed to predict the probability of survival after 5 years utilizing data of <strong>263,544</strong> breast cancer patients who received chemotherapy and <strong>333,611</strong> breast cancer patients who did not receive chemotherapy.</li>",
+        "<li>Probability of survival after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
+        "<li><span class='highlight'>Chemotherapy can increase the absolute survival probability by <strong>", absolute_increase, "%</strong> and relative survival probability by <strong>", relative_increase, "%</strong>.</span></li>",
         "</ul>",
         "</dl>"
       ))
@@ -506,8 +519,8 @@ server <- function(input, output, session) {
         "<dl>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
-        "<li>Gradient boosting was employed to predict the probability of death after 5 years utilizing data of <strong>282,185</strong> breast cancer patients who received chemotherapy and <strong>392,737</strong> breast cancer patients who did not receive chemotherapy.</li>",
-        "<li>Probability of death after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
+        "<li>Gradient boosting was employed to predict the probability of survival after 5 years utilizing data of <strong>263,544</strong> breast cancer patients who received chemotherapy and <strong>333,611</strong> breast cancer patients who did not receive chemotherapy.</li>",
+        "<li>Probability of survival after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
         "</ul>",
         "</dl>"
       ))
@@ -519,20 +532,18 @@ server <- function(input, output, session) {
     # Event handler for reset button
     observeEvent(input$resetbutton, {
       updateCheckboxInput(session, "terms_checkbox", value = FALSE)
-      updateRadioButtons(session, "First_malig", selected = "Yes")
-      updateSliderInput(session, "Size", value = "")
-      updateNumericInput(session, "No_of_LN", value = "")
-      updateNumericInput(session, "No_of_posLN", value = "")
-      updateSelectInput(session, "Histology", selected = "Infiltrating duct carcinoma")
-      updateRadioButtons(session, "HER2", selected = "Yes")
-      updateRadioButtons(session, "ESR1", selected = "Yes")
-      updateRadioButtons(session, "PGR", selected = "Yes")
+      updateNumericInput(session, "Size", value = "")
+      updateNumericInput(session, "Lymph_node_positive", value = "")
+      updateSelectInput(session, "Histology", selected = "Infiltrating ductal carcinoma")
+      updateRadioButtons(session, "HER2_status", selected = "NA")
+      updateRadioButtons(session, "ESR_status", selected = "NA")
+      updateRadioButtons(session, "PGR_status", selected = "NA")
       updateRadioButtons(session, "Stage", selected = "NA")
       updateRadioButtons(session, "Grade", selected = "NA")
       updateRadioButtons(session, "T", selected = "NA")
       updateRadioButtons(session, "M", selected = "NA")
       updateRadioButtons(session, "Surgery", selected = "Yes")
-      updateSliderInput(session, "Age", value = 65, min = 18, max = 100, step = 1)
+      updateSliderInput(session, "Age", value = 60, min = 18, max = 90, step = 1)
       updateRadioButtons(session, "Sex", selected = "Female")
       updateRadioButtons(session, "Race", selected = "White")
       updateTextInput(session, "patientID", value = "")
@@ -550,29 +561,30 @@ server <- function(input, output, session) {
       })
 
   
-  # Define multiple sets of demo data
-  demo_data_list <- list(
-    list(
-      First_malig = "Yes", Size = 38, No_of_LN = 6, No_of_posLN = 2, Histology = "Lobular carcinoma",
-      HER2 = "Negative", ESR1 = "Negative", PGR = "Negative", Stage = 4, Grade = "2",
-      T = 2, M = 0, Surgery = "Yes", Age = 36, Sex = "Female", Race = "White"
-    ),
-    list(
-      First_malig = "Yes", Size = 25, No_of_LN = 4, No_of_posLN = 0, Histology = "Lobular carcinoma",
-      HER2 = "NA", ESR1 = "Positive", PGR = "Positive", Stage = 2, Grade = "1",
-      T = 2, M = 0, Surgery = "Yes", Age = 72, Sex = "Female", Race = "White"
-    ),
-    list(
-      First_malig = "Yes", Size = 50, No_of_LN = 11, No_of_posLN = 1, Histology = "Lobular carcinoma",
-      HER2 = "Positive", ESR1 = "Positive", PGR = "Positive", Stage = 3, Grade = "2",
-      T = 3, M = 0, Surgery = "Yes", Age = 52, Sex = "Female", Race = "White"
-    ),
-    list(
-      First_malig = "Yes", Size = 5, No_of_LN = 5, No_of_posLN = 0, Histology = "Lobular carcinoma",
-      HER2 = "Negative", ESR1 = "Negative", PGR = "Negative", Stage = 1, Grade = "1",
-      T = 1, M = 0, Surgery = "Yes", Age = 60, Sex = "Female", Race = "White"
+    # Define multiple sets of demo data
+    demo_data_list <- list(
+      list(
+        Size = 70, Lymph_node_positive = 5, Histology = "Infiltrating ductal carcinoma",
+        HER2_status = "Negative", ESR_status = "Positive", PGR_status = "Positive", Stage = 3, Grade = "II",
+        T = 3, M = 0, Surgery = "Yes", Age = 50, Sex = "Female", Race = "White"
+      ),
+      list(
+        Size = 22, Lymph_node_positive = 0, Histology = "Infiltrating ductal carcinoma",
+        HER2_status = "Positive", ESR_status = "Positive", PGR_status = "Positive", Stage = 2, Grade = "III",
+        T = 2, M = 0, Surgery = "Yes", Age = 80, Sex = "Female", Race = "White"
+      ),
+      list(
+        Size = 50, Lymph_node_positive = 12, Histology = "Lobular carcinoma",
+        HER2_status = "Negative", ESR_status = "Positive", PGR_status = "Positive", Stage = 3, Grade = "II",
+        T = 3, M = 0, Surgery = "Yes", Age = 42, Sex = "Female", Race = "White"
+      ),
+      list(
+        Size = 35, Lymph_node_positive = 13, Histology = "Lobular carcinoma",
+        HER2_status = "Negative", ESR_status = "Positive", PGR_status = "Positive", Stage = 3, Grade = "I",
+        T = 2, M = 0, Surgery = "Yes", Age = 50, Sex = "Female", Race = "White"
+      )
     )
-  )
+    
   
   # Event handler for demo button
   observeEvent(input$demobutton, {
@@ -580,14 +592,12 @@ server <- function(input, output, session) {
     demo_data <- demo_data_list[[sample(length(demo_data_list), 1)]]
     
     # Update input fields with the demo data
-    updateRadioButtons(session, "First_malig", selected = demo_data$First_malig)
     updateNumericInput(session, "Size", value = demo_data$Size)
-    updateNumericInput(session, "No_of_LN", value = demo_data$No_of_LN)
-    updateNumericInput(session, "No_of_posLN", value = demo_data$No_of_posLN)
+    updateNumericInput(session, "Lymph_node_positive", value = demo_data$Lymph_node_positive)
     updateSelectInput(session, "Histology", selected = demo_data$Histology)
-    updateRadioButtons(session, "HER2", selected = demo_data$HER2)
-    updateRadioButtons(session, "ESR1", selected = demo_data$ESR1)
-    updateRadioButtons(session, "PGR", selected = demo_data$PGR)
+    updateRadioButtons(session, "HER2_status", selected = demo_data$HER2_status)
+    updateRadioButtons(session, "ESR_status", selected = demo_data$ESR_status)
+    updateRadioButtons(session, "PGR_status", selected = demo_data$PGR_status)
     updateRadioButtons(session, "Stage", selected = demo_data$Stage)
     updateRadioButtons(session, "Grade", selected = demo_data$Grade)
     updateRadioButtons(session, "T", selected = demo_data$T)
@@ -635,7 +645,7 @@ server <- function(input, output, session) {
       popViewport()
       
       # Subtitle
-      subtitle_text <- "An advanced AI model for the prediction of clinical benefit from adjuvant chemotherapy in breast cancer"
+      subtitle_text <- "An advanced machine learning model for the prediction of clinical benefit from adjuvant chemotherapy in breast cancer"
       subtitle_vp <- viewport(layout.pos.row = 2, layout.pos.col = 1)
       pushViewport(subtitle_vp)
       grid.text(subtitle_text, x = unit(0.5, "npc"), y = unit(0.7, "npc"), just = "center", gp = gpar(fontsize = 12))
@@ -659,7 +669,7 @@ server <- function(input, output, session) {
       analysis_platform_vp <- viewport(layout.pos.row = 5, layout.pos.col = 1)
       pushViewport(analysis_platform_vp)
       grid.text("Analysis platform:", x = unit(0.0001, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
-      grid.text("RecurrenceOnline AI clinical classifier for breast cancer", x = unit(0.22, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 12))
+      grid.text("RecurrenceOnline machine learning clinical classifier for breast cancer", x = unit(0.22, "npc"), y = unit(0.8, "npc"), just = "left", gp = gpar(fontsize = 12))
       popViewport()
       
       # Input Data Section Header
@@ -670,18 +680,19 @@ server <- function(input, output, session) {
       
       # Collect input labels and values
       input_labels <- c(
-        "Is this the first malignancy?", "Age at diagnosis", "Sex", "Race", "Surgery",
-        "Tumor size (mm)", "Lymph nodes investigated", "Positive lymph nodes",
+        "Age at diagnosis", "Sex", "Race", "Surgery",
+        "Tumor size (mm)", "Positive lymph nodes",
         "HER2 status", "Estrogen receptor status", "Progesterone receptor status",
         "Histology", "Stage", "Grade", "T", "M"
       )
       
       input_values <- c(
-        input$First_malig, input$Age, input$Sex, input$Race, input$Surgery,
-        input$Size, input$No_of_LN, input$No_of_posLN,
-        input$HER2, input$ESR1, input$PGR,
+        input$Age, input$Sex, input$Race, input$Surgery,
+        input$Size, input$Lymph_node_positive,
+        input$HER2_status, input$ESR_status, input$PGR_status,
         input$Histology, input$Stage, input$Grade, input$T, input$M
       )
+      
       
       input_data <- data.frame(
         Parameters = input_labels,
@@ -693,7 +704,7 @@ server <- function(input, output, session) {
       custom_theme <- ttheme_default(
         core = list(
           fg_params = list(fontsize = 12),  
-          padding = unit(c(2, 1.5), "mm")   
+          padding = unit(c(2, 2), "mm")   
         ),
         colhead = list(
           fg_params = list(fontsize = 12)   
@@ -713,8 +724,8 @@ server <- function(input, output, session) {
       popViewport()
       
       # Analysis Details Text
-      analysis_details_text <- "Gradient Boosting was employed to predict the probability of death after 5 years utilizing data of 282,185 breast 
-cancer patients who received chemotherapy and 392,737 breast cancer patients who did not receive chemotherapy."
+      analysis_details_text <- "Gradient boosting was employed to predict the probability of survival after 5 years utilizing data of 263,544 breast 
+cancer patients who received chemotherapy and 333,611 breast cancer patients who did not receive chemotherapy."
       details_vp <- viewport(layout.pos.row = 9, layout.pos.col = 1)
       pushViewport(details_vp)
       grid.text(analysis_details_text, x = unit(0.0001, "npc"), y = unit(0.5, "npc"), just = "left", gp = gpar(fontsize = 12))
@@ -736,7 +747,7 @@ cancer patients who received chemotherapy and 392,737 breast cancer patients who
           theme_classic() +
           labs(title = "", x = "", y = "Probability of death after 5 years (%)") +
           scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-          scale_fill_manual(values = c("#d62728","#2ca02c")) +
+          scale_fill_manual(values = c("#2ca02c","#d62728")) +
           theme(
             axis.text.x = element_text(size = 11, color = "black"),
             axis.text.y = element_text(size = 11, color = "black"),
@@ -751,8 +762,8 @@ cancer patients who received chemotherapy and 392,737 breast cancer patients who
       
       # Conclusion Text
       conclusion_text <- list(
-        bquote("• Probability of death after 5 years with chemotherapy: " * .(round(probability_with_chemo() * 100, 1)) * "%, without chemotherapy: " * .(round(probability_without_chemo() * 100, 1)) * "%."),
-        bquote("• Chemotherapy can reduce the absolute risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) * 100, 1)) * "% and the relative risk of death by " * .(round((probability_without_chemo() - probability_with_chemo()) / probability_without_chemo() * 100, 1)) * "%.")
+        bquote("-Probability of survival after 5 years with chemotherapy: " * .(round(probability_with_chemo() * 100, 1)) * "%, without chemotherapy: " * .(round(probability_without_chemo() * 100, 1)) * "%."),
+        bquote("-Chemotherapy can increase the absolute survival probability by " * .(round((probability_with_chemo() - probability_without_chemo()) * 100, 1)) * "% and the relative survival probability by " * .(round((probability_with_chemo() - probability_without_chemo()) / probability_with_chemo() * 100, 1)) * "%.")
       )
       
       text_vp <- viewport(layout.pos.row = 12, layout.pos.col = 1)
@@ -766,19 +777,19 @@ cancer patients who received chemotherapy and 392,737 breast cancer patients who
           text_width <- grobWidth(textGrob(conclusion_text[[i]], gp = gpar(fontsize = 12)))
           
           # Draw a rectangle behind the text
-          grid.rect(x = unit(0.05, "npc") + text_width * 0.5, y = y_position, 
+          grid.rect(x = unit(0.01, "npc") + text_width * 0.5, y = y_position, 
                     width = text_width, height = unit(1, "lines"), 
                     just = "center", gp = gpar(fill = "yellow", col = NA))
           
           # Draw the text over the rectangle
           grid.text(conclusion_text[[i]], 
-                    x = unit(0.05, "npc"), 
+                    x = unit(0.01, "npc"), 
                     y = y_position, 
                     just = "left", 
                     gp = gpar(fontsize = 12))
         } else {
           grid.text(conclusion_text[[i]], 
-                    x = unit(0.05, "npc"), 
+                    x = unit(0.01, "npc"), 
                     y = y_position, 
                     just = "left", 
                     gp = gpar(fontsize = 12))
@@ -789,7 +800,7 @@ cancer patients who received chemotherapy and 392,737 breast cancer patients who
       
       # Reference and Copyright
       current_year <- as.integer(format(Sys.Date(), "%Y"))
-      copyright_text <- paste0("RecurrenceOnline.com Copyright © 2009-", current_year)
+      copyright_text <- paste0("RecurrenceOnline.com Copyright \u00A9 2009-", current_year) #u00A9 for copyright symbol
       ref_vp <- viewport(layout.pos.row = 13, layout.pos.col = 1)
       pushViewport(ref_vp)
       grid.text("Reference:", x = unit(0.0001, "npc"), y = unit(1.5, "npc"), just = "left", gp = gpar(fontsize = 14, fontface = "bold"))
