@@ -64,6 +64,7 @@ ui <- fluidPage(
   height: 60px; /* Height of the header */
   margin-bottom: 15px; /* Add space below the header */
   }
+  
   .header-content {
   display: flex;
   align-items: center;
@@ -250,7 +251,12 @@ ui <- fluidPage(
             radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Female", "Male"), selected = "Female", inline = TRUE),
             radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = "White", inline = TRUE),
             radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = "Yes")
-          )
+          ),
+        #)
+        tags$div(
+          style = "display: flex; align-items: center;",
+          tags$div(style = "margin-top: 16px;", textInput("patientID", NULL, "", width = "230px", placeholder = "Enter case number (optional)"))
+        )
         )
       ),
       
@@ -278,8 +284,8 @@ ui <- fluidPage(
         
         tags$div(
           style = "display: flex; align-items: center;",
-          tags$div(style = "margin-top: 16px;", textInput("patientID", NULL, "", width = "200px", placeholder = "Enter case number")),
-          tags$div(style = "margin-left: 10px;", downloadButton("downloadData", "Download report as PDF"))
+          #tags$div(style = "margin-top: 16px;", textInput("patientID", NULL, "", width = "200px", placeholder = "Enter case number")),
+          tags$div(style = "margin-top: 50px;", downloadButton("downloadData", "Download report as PDF"))
         )
       )
     )
@@ -290,8 +296,11 @@ ui <- fluidPage(
     class = "footer-with-bar",
     style = "color: white;",
     tags$p(
-      HTML(paste("Copyright &copy; 2009 -", current_year, " | RecurrenceOnline.com | All rights reserved | How to cite | ",
-                 tags$a(href = "mailto:gyorffy.balazs@yahoo.com", "Contact", style = "color: inherit;")))
+      HTML(paste("Copyright &copy; 2009 -", current_year, " | RecurrenceOnline.com | All rights reserved | ",
+      #"<span title='Manuscript submitted' style='cursor:pointer;'>How to cite</span>",
+      "<a href='#' title='Manuscript submitted' style='color: inherit; cursor: pointer;'>How to cite</a>",
+      "|",
+      tags$a(href = "mailto:gyorffy.balazs@yahoo.com", "Contact", style = "color: inherit;")))
       )
     )
   )
@@ -483,7 +492,7 @@ server <- function(input, output, session) {
       scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
       scale_fill_manual(values = c("#2ca02c","#d62728")) +  
       theme(
-        plot.title = element_text(size = 20, hjust = 0.5, color = "black"),  
+        plot.title = element_text(size = 27, hjust = 0.5, color = "black"),  
         axis.text.x = element_text(size = 16, color = "black"),  
         axis.text.y = element_text(size = 16, color = "black"),  
         axis.title.x = element_text(size = 16, color = "black"), 
