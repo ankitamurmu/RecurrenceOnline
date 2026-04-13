@@ -52,6 +52,7 @@ current_year <- format(Sys.Date(), "%Y")
 
 # Define user interface
 ui <- fluidPage(
+  shinyjs::useShinyjs(),
   # Custom CSS for input elements and layout
   tags$head(
   tags$style(HTML("
@@ -121,7 +122,7 @@ ui <- fluidPage(
   text-align: center;
   color: #555;
   margin-top: 3px;
-  padding: 3px;
+  padding: 4px;
   background-color: #337ab7; /* Background color of the footer bar */
   border-color: #2e6da4;
   }
@@ -179,6 +180,7 @@ ui <- fluidPage(
   .invalid-input {
   border: 2px solid red;
   }
+
                   "))
   ),
   
@@ -220,7 +222,6 @@ ui <- fluidPage(
             fluidRow(
               column(
                 width = 6,
-                #selectInput("Histology", HTML("<span style='font-size: 13px' class='mandatory-field' id='histology'>Histology</span>"), choices = c("Infiltrating ductal carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
                 selectInput("Histology", HTML("<span style='font-size: 13px;'>Histology</span>"), choices = c("Infiltrating ductal carcinoma", "Lobular carcinoma", "Mucinous adenocarcinoma", "Tubular adenocarcinoma", "Others")),
                 radioButtons("Stage", HTML("<span style='font-size: 13px;'>Stage</span>"), choices = c("1", "2", "3", "4", "NA"), inline = TRUE, selected = "NA"),
                 radioButtons("Grade", HTML("<span style='font-size: 13px;'>Grade</span>"), choices = c("I", "II", "III", "IV", "NA"), inline = TRUE,selected = "NA"),
@@ -229,9 +230,7 @@ ui <- fluidPage(
               ),
               column(
                 width = 6,
-                #numericInput("Size", HTML("<span class='mandatory-field' id='size_label' style='font-size: 13px;'>Tumor size (mm)</span>"), min = 0, max = 400, ""),
                 numericInput("Size", HTML("<span style='font-size: 13px;'>Tumor size (mm)</span>"), min = 0, max = 400, ""),
-                #numericInput("Lymph_node_positive", HTML("<span style='font-size: 13px' class='mandatory-field' id='pos_ln_label'>Positive lymph nodes</span>"), min = 0, max = 90, ""),
                 numericInput("Lymph_node_positive", HTML("<span style='font-size: 13px;'>Positive lymph nodes</span>"), min = 0, max = 90, ""),
                 radioButtons("HER2_status", HTML("<span style='font-size: 13px;'>HER2 status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
                 radioButtons("ESR_status", HTML("<span style='font-size: 13px;'>Estrogen receptor status</span>"), choices = c("Positive", "Negative", "NA"), selected = "NA", inline = TRUE),
@@ -249,10 +248,9 @@ ui <- fluidPage(
             sliderInput("Age", HTML("<span style='font-size: 13px;'>Age at diagnosis (18-90)</span>"), 
                         value = 60, min = 18, max = 90, step = 1, ticks = FALSE),
             radioButtons("Sex", HTML("<span style='font-size: 13px;'>Sex</span>"), choices = c("Female", "Male"), selected = "Female", inline = TRUE),
-            radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = "White", inline = TRUE),
+            #radioButtons("Race", HTML("<span style='font-size: 13px;'>Race</span>"), choices = c("White", "Black", "Asian"), selected = "White", inline = TRUE),
             radioButtons("Surgery", HTML("<span style='font-size: 13px;'>Surgery</span>"), choices = c("Yes", "No"), inline = TRUE, selected = "Yes")
           ),
-        #)
         tags$div(
           style = "display: flex; align-items: center;",
           tags$div(style = "margin-top: 16px;", textInput("patientID", NULL, "", width = "230px", placeholder = "Enter case number (optional)"))
@@ -277,15 +275,16 @@ ui <- fluidPage(
       width = 5,
       tags$div(
         style = "margin-left: 20px; height: 60%; width: 92%",  # Add margin to top of the result output
-        tags$div(style = "color: red;", textOutput("validation_message")),
-        textOutput("contents"),
-        withSpinner(plotOutput("barplot",height = "300px", width = "500px")),
+        #tags$div(style = "color: red;", textOutput("validation_message")),
+        uiOutput("validation_message"),
+        #textOutput("contents"),
+        withSpinner(plotOutput("barplot",height = "320px", width = "500px")),
         uiOutput("conclusion_text"), # Placeholder for dynamic conclusion text
         
         tags$div(
           style = "display: flex; align-items: center;",
           #tags$div(style = "margin-top: 16px;", textInput("patientID", NULL, "", width = "200px", placeholder = "Enter case number")),
-          tags$div(style = "margin-top: 50px;", downloadButton("downloadData", "Download report as PDF"))
+          downloadButton("downloadData", "Download report as PDF")
         )
       )
     )
@@ -310,54 +309,193 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   
+  user_interacted <- reactiveVal(FALSE)
+
+  
+  to_numeric_or_na <- function(x) {
+    if (is.null(x) || is.na(x) || x == "" || x == "NA") return(NA_real_)
+    as.numeric(x)
+  }
+  
+  to_mapped_or_na <- function(map, x) {
+    if (is.null(x) || is.na(x) || x == "" || x == "NA") return(NA_real_)
+    as.numeric(map[x])
+  }
+  
+  
   # Placeholder for validation messages
   output$validation_message <- renderText({
     ""
   })
   
-  # Mappings from categorical to numerical values
+  
   mappings <- list(
     Histology = c("Infiltrating ductal carcinoma" = 1, "Lobular carcinoma" = 2,
                   "Mucinous adenocarcinoma" = 3, "Tubular adenocarcinoma" = 4, "Others" = 5),
-    HER2_status = c("Positive" = 1, "Negative" = 0, "NA" = NA),
-    ESR_status = c("Positive" = 1, "Negative" = 0, "NA" = NA),
-    PGR_status = c("Positive" = 1, "Negative" = 0, "NA" = NA),
-    Grade = c("I" = 1, "II" = 2, "III" = 3, "IV" = 4, "NA" = NA),
+    HER2_status = c("Positive" = 1, "Negative" = 0),
+    ESR_status = c("Positive" = 1, "Negative" = 0),
+    PGR_status = c("Positive" = 1, "Negative" = 0),
+    Grade = c("I" = 1, "II" = 2, "III" = 3, "IV" = 4),
     Sex = c("Female" = 0, "Male" = 1),
-    Race = c("White" = 1, "Black" = 2, "Asian" = 3),
+    #Race = c("White" = 1, "Black" = 2, "Asian" = 3),
     Surgery = c("Yes" = 1, "No" = 0)
   )
   
-  # Reactive expression to handle input conversion and validation
-  datasetInput <- eventReactive(input$submitbutton, {
-
-    # Convert inputs to a data frame
-    data <- data.frame(
-      Histology = mappings$Histology[input$Histology],
-      HER2_status = mappings$HER2_status[input$HER2_status],
-      ESR_status = mappings$ESR_status[input$ESR_status],
-      PGR_status = mappings$PGR_status[input$PGR_status],
-      Size = as.numeric(input$Size),
-      Lymph_node_positive = as.numeric(input$Lymph_node_positive),
-      Stage = as.numeric(input$Stage),
-      Grade = mappings$Grade[input$Grade],
-      T = as.numeric(input$T),
-      M = as.numeric(input$M),
-      Age = as.numeric(input$Age),
-      Sex = mappings$Sex[input$Sex],
-      Race = mappings$Race[input$Race],
-      Surgery = mappings$Surgery[input$Surgery],
-      stringsAsFactors = FALSE
-    )
+  # Reactive expression to count missing values 
+  missing_count <- reactive({
+    count <- 0
     
+    # Check each field individually
+    if (is.na(to_numeric_or_na(input$Size))) count <- count + 1
+    if (is.na(to_numeric_or_na(input$Lymph_node_positive))) count <- count + 1
+    if (is.na(to_numeric_or_na(input$Stage))) count <- count + 1
+    if (is.na(to_numeric_or_na(input$T))) count <- count + 1
+    if (is.na(to_numeric_or_na(input$M))) count <- count + 1
+    if (input$HER2_status == "NA") count <- count + 1
+    if (input$ESR_status == "NA") count <- count + 1
+    if (input$PGR_status == "NA") count <- count + 1
+    if (input$Grade == "NA") count <- count + 1
     
+    return(count)
   })
   
+ 
+  
+  
+  #observe({
+    #if (missing_count() >= 6) {
+      #shinyjs::disable("submitbutton")
+      #plot_data(NULL)
+      #probability_with_chemo(NULL)
+      #probability_without_chemo(NULL)
+      #output$validation_message <- renderText("Enter more data to proceed!")
+      
+      #if (user_interacted() && missing_count() >= 6) {
+        #shinyjs::disable("submitbutton")
+        #output$validation_message <- renderText("Enter more data to proceed!")
+      #} else {
+        #output$validation_message <- renderText("")
+      #}
+    #} else {
+      #shinyjs::enable("submitbutton")
+      #output$validation_message <- renderText("")
+    #}
+  #})
+  
+  
+  observeEvent(
+    list(
+      input$Size, input$Lymph_node_positive, input$Stage, input$T, input$M,
+      input$HER2_status, input$ESR_status, input$PGR_status, input$Grade
+    ),
+    {
+      user_interacted(TRUE)
+    },
+    ignoreInit = TRUE
+  )
+  
+  observe({
+    if (missing_count() >= 6) {
+      
+      shinyjs::disable("submitbutton")
+      plot_data(NULL)
+      probability_with_chemo(NULL)
+      probability_without_chemo(NULL)
+      
+      if (user_interacted() && missing_count() >= 6) {
+        shinyjs::disable("submitbutton")
+        
+        output$validation_message <- renderUI(
+          HTML(
+            "<div style='color:red; font-size:22px; font-weight:bold; text-align:center;'>
+           Enter more data to proceed!
+         </div>"
+          )
+        )
+      }
+      } else {
+
+      shinyjs::enable("submitbutton")
+      plot_data(NULL)
+      probability_with_chemo(NULL)
+      probability_without_chemo(NULL)
+      
+      output$validation_message <- renderUI(
+        HTML(
+          "<div style='color:green; font-size:22px; font-weight:bold; text-align:center;'>
+           Server is ready for calculation!
+         </div>"
+        )
+      )
+    }
+  })
+  
+  
+  
+  
+  # Reactive expression to handle input conversion and validation
+  #datasetInput <- eventReactive(input$submitbutton, {
+
+    # Convert inputs to a data frame
+    #data <- data.frame(
+      #Histology = mappings$Histology[input$Histology],
+      #HER2_status = mappings$HER2_status[input$HER2_status],
+      #ESR_status = mappings$ESR_status[input$ESR_status],
+      #PGR_status = mappings$PGR_status[input$PGR_status],
+      #Size = as.numeric(input$Size),
+      #Lymph_node_positive = as.numeric(input$Lymph_node_positive),
+      #Stage = as.numeric(input$Stage),
+      #Grade = mappings$Grade[input$Grade],
+      #T = as.numeric(input$T),
+      #M = as.numeric(input$M),
+      #Age = as.numeric(input$Age),
+      #Sex = mappings$Sex[input$Sex],
+      #Race = mappings$Race[input$Race],
+      #Surgery = mappings$Surgery[input$Surgery],
+      #stringsAsFactors = FALSE
+    #)
+    
+    
+  #})
+  
+  
+  
+  
+  datasetInput <- eventReactive(input$submitbutton, {
+    
+    data <- data.frame(
+      Histology = to_mapped_or_na(mappings$Histology, input$Histology),
+      HER2_status = to_mapped_or_na(mappings$HER2_status, input$HER2_status),
+      ESR_status = to_mapped_or_na(mappings$ESR_status, input$ESR_status),
+      PGR_status = to_mapped_or_na(mappings$PGR_status, input$PGR_status),
+      
+      Size = to_numeric_or_na(input$Size),
+      Lymph_node_positive = to_numeric_or_na(input$Lymph_node_positive),
+      Stage = to_numeric_or_na(input$Stage),
+      
+      Grade = to_mapped_or_na(mappings$Grade, input$Grade),
+      
+      T = to_numeric_or_na(input$T),
+      M = to_numeric_or_na(input$M),
+      
+      Age = to_numeric_or_na(input$Age),
+      
+      Sex = to_mapped_or_na(mappings$Sex, input$Sex),
+      #Race = to_mapped_or_na(mappings$Race, input$Race),
+      Surgery = to_mapped_or_na(mappings$Surgery, input$Surgery),
+      
+      stringsAsFactors = FALSE
+    )
+    return(data)
+
+})
+
+
   # Observe the inputs and show warning popups if values exceed limits
   observe({
     # Check if the number of positive lymph nodes is valid
     if (!is.null(input$Lymph_node_positive) && !is.na(input$Lymph_node_positive) && input$Lymph_node_positive > 90) {
-      # Turn the input field red by adding the 'invalid-input' class
+      
       if(input$Lymph_node_positive > 90){
         # Show a popup warning
         showModal(
@@ -370,17 +508,12 @@ server <- function(input, output, session) {
         #reset the input to the max allowed value
         updateNumericInput(
           session, "Lymph_node_positive", 
+          label = "Positive lymph nodes",
           value = 0
         )
       }
-        else{
-          updateNumericInput(
-            session, "Lymoh_node_positive",
-            label = "Positive lymph nodes"
-          )
-          
-        }
-      }
+
+    }
 
   })
   
@@ -399,19 +532,37 @@ server <- function(input, output, session) {
         #reset the input to the max allowed value
         updateNumericInput(
           session, "Size", 
+          label = "Tumor size (mm)",
           value = 0
         )
-      }
-      else{
-        updateNumericInput(
-          session, "Size",
-          label = "Tumor size (mm)"
-        )
-        
       }
     }
     
   })
+  
+  observe({
+    if (!is.null(input$Stage) && !is.null(input$M) && !is.na(input$Stage) && !is.na(input$M) &&
+        input$Stage == "4" && input$M == "1") {
+      
+      showModal(
+        modalDialog(
+          title = strong(
+            "Stage IV / Metastatic (M1) cases are outside the scope of this model!",
+            style = "font-size:20px; color: red;"
+          ),
+          p(
+            "Please analyze only non-metastatic (Stage I-III) patients",
+            style = "font-size:18px"
+          ),
+          footer = modalButton("Close")
+        )
+      )
+      
+      updateRadioButtons(session, "Stage", selected = "NA")
+      updateRadioButtons(session, "M", selected = "NA")
+    }
+  })
+  
   
   
   # Define the model lists for prediction
@@ -428,21 +579,25 @@ server <- function(input, output, session) {
   # Inside observeEvent for submit button
   observeEvent(input$submitbutton, {
     
+    validate(
+      need(missing_count() <= 6,{
+        HTML(
+          "div style='color:red; font-size:22px, font-weight:boldltext-align:center;'>
+          Enter more data to proceed!
+          </div>"
+        )
+        #output$validation_message <- renderText("Enter more data to proceed!")
+        #FALSE
+      })
+    )
     # Validate that the terms checkbox is checked
     validate(
       need(input$terms_checkbox, {
         output$validation_message <- renderText("Please read and accept the terms of use to proceed!")
         FALSE
-      })
-    )
+        })
+      )
     
-    # Combined validation for required fields
-    #validate(
-      #need(input$Lymph_node_positive != "" && input$Size != "", {
-        #output$validation_message <- renderText("All marked fields are required!")
-        #FALSE
-      #})
-    #)
     
     output$validation_message <- renderText("") # Clear validation messages if validation passes
     
@@ -456,7 +611,8 @@ server <- function(input, output, session) {
       X_input <- pd$DataFrame(data)
       probabilities <- sapply(models, function(model) {
         prediction <- model$predict_proba(data)
-        1 - as.numeric(prediction[,2]) #probability of survival
+        #as.numeric(prediction[,2]) #probability of dead
+        as.numeric(prediction[,1]) #probability of survival
         #as.vector(prediction)  # Ensure numeric vector
       })
       mean(probabilities, na.rm = TRUE)
@@ -502,6 +658,8 @@ server <- function(input, output, session) {
     plot  # Return the plot
   })
   
+ 
+  
   # Render conclusion text below the bar plot
   output$conclusion_text <- renderUI({
     req(probability_with_chemo(), probability_without_chemo())
@@ -515,9 +673,10 @@ server <- function(input, output, session) {
     if (probability_with_chemo() > probability_without_chemo()) {
       conclusion <- HTML(paste(
         "<dl>",
+        "<p>Gradient boosting was employed to predict the probability of survival after 5 years utilizing data of <strong>263,544</strong> breast cancer patients who received chemotherapy and <strong>333,611</strong> breast cancer patients who did not receive chemotherapy.</p>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
-        "<li>Gradient boosting was employed to predict the probability of survival after 5 years utilizing data of <strong>263,544</strong> breast cancer patients who received chemotherapy and <strong>333,611</strong> breast cancer patients who did not receive chemotherapy.</li>",
+        #"<li>Gradient boosting was employed to predict the probability of survival after 5 years utilizing data of <strong>263,544</strong> breast cancer patients who received chemotherapy and <strong>333,611</strong> breast cancer patients who did not receive chemotherapy.</li>",
         "<li>Probability of survival after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
         "<li><span class='highlight'>Chemotherapy can increase the absolute survival probability by <strong>", absolute_increase, "%</strong> and relative survival probability by <strong>", relative_increase, "%</strong>.</span></li>",
         "</ul>",
@@ -526,9 +685,10 @@ server <- function(input, output, session) {
     }else {
       conclusion <- HTML(paste(
         "<dl>",
+        "<p>Gradient boosting was employed to predict the probability of survival after 5 years utilizing data of <strong>263,544</strong> breast cancer patients who received chemotherapy and <strong>333,611</strong> breast cancer patients who did not receive chemotherapy.</p>",
         "<strong>CONCLUSION:</strong>", "<br>",
         "<ul>",
-        "<li>Gradient boosting was employed to predict the probability of survival after 5 years utilizing data of <strong>263,544</strong> breast cancer patients who received chemotherapy and <strong>333,611</strong> breast cancer patients who did not receive chemotherapy.</li>",
+        #"<li>Gradient boosting was employed to predict the probability of survival after 5 years utilizing data of <strong>263,544</strong> breast cancer patients who received chemotherapy and <strong>333,611</strong> breast cancer patients who did not receive chemotherapy.</li>",
         "<li>Probability of survival after 5 years with chemotherapy: <strong>", with_chemo, "%,</strong> without chemotherapy: <strong>", without_chemo, "%</strong>. </li>",
         "</ul>",
         "</dl>"
@@ -554,7 +714,7 @@ server <- function(input, output, session) {
       updateRadioButtons(session, "Surgery", selected = "Yes")
       updateSliderInput(session, "Age", value = 60, min = 18, max = 90, step = 1)
       updateRadioButtons(session, "Sex", selected = "Female")
-      updateRadioButtons(session, "Race", selected = "White")
+      #updateRadioButtons(session, "Race", selected = "White")
       updateTextInput(session, "patientID", value = "")
       
       #clear the reactive values
@@ -563,9 +723,9 @@ server <- function(input, output, session) {
       probability_without_chemo(NULL)
       
       # Reset error message text
-      output$validation_message <- renderText({
-        "Server is ready for calculation!"
-      })
+      #output$validation_message <- renderText({
+        #"Server is ready for calculation!"
+      #})
  
       })
 
@@ -575,22 +735,22 @@ server <- function(input, output, session) {
       list(
         Size = 70, Lymph_node_positive = 5, Histology = "Infiltrating ductal carcinoma",
         HER2_status = "Negative", ESR_status = "Positive", PGR_status = "Positive", Stage = 3, Grade = "II",
-        T = 3, M = 0, Surgery = "Yes", Age = 50, Sex = "Female", Race = "White"
+        T = 3, M = 0, Surgery = "Yes", Age = 50, Sex = "Female"
       ),
       list(
         Size = 22, Lymph_node_positive = 0, Histology = "Infiltrating ductal carcinoma",
         HER2_status = "Positive", ESR_status = "Positive", PGR_status = "Positive", Stage = 2, Grade = "III",
-        T = 2, M = 0, Surgery = "Yes", Age = 80, Sex = "Female", Race = "White"
+        T = 2, M = 0, Surgery = "Yes", Age = 80, Sex = "Female"
       ),
       list(
         Size = 50, Lymph_node_positive = 12, Histology = "Lobular carcinoma",
         HER2_status = "Negative", ESR_status = "Positive", PGR_status = "Positive", Stage = 3, Grade = "II",
-        T = 3, M = 0, Surgery = "Yes", Age = 42, Sex = "Female", Race = "White"
+        T = 3, M = 0, Surgery = "Yes", Age = 42, Sex = "Female"
       ),
       list(
         Size = 35, Lymph_node_positive = 13, Histology = "Lobular carcinoma",
         HER2_status = "Negative", ESR_status = "Positive", PGR_status = "Positive", Stage = 3, Grade = "I",
-        T = 2, M = 0, Surgery = "Yes", Age = 50, Sex = "Female", Race = "White"
+        T = 2, M = 0, Surgery = "Yes", Age = 50, Sex = "Female"
       )
     )
     
@@ -614,17 +774,25 @@ server <- function(input, output, session) {
     updateRadioButtons(session, "Surgery", selected = demo_data$Surgery)
     updateSliderInput(session, "Age", value = demo_data$Age)
     updateRadioButtons(session, "Sex", selected = demo_data$Sex)
-    updateRadioButtons(session, "Race", selected = demo_data$Race)
+    #updateRadioButtons(session, "Race", selected = demo_data$Race)
     
   })
   
   # Status/Output Text Box
-  output$contents <- renderText({
-    if (input$submitbutton>0) { 
-      isolate("") 
+  #output$contents <- renderText({
+  output$contents <- renderUI({
+    if(missing_count() >= 5){
+      HTML("span style='color:red; font-size:20px;'>Enter more to proceed!</span>")
+      #return("Enter more data to proceed!")
     } else {
-      return("Server is ready for calculation!")
+      HTML("span style='color:red;font-size:20px;'>Server is ready for calculation!</span>")
     }
+    
+    #if (input$submitbutton>0) { 
+      #isolate("") 
+    #} else {
+      #return("Server is ready for calculation!")
+    #}
   })
   
   # The element vals will store plots and conclusion text
@@ -689,14 +857,14 @@ server <- function(input, output, session) {
       
       # Collect input labels and values
       input_labels <- c(
-        "Age at diagnosis", "Sex", "Race", "Surgery",
+        "Age at diagnosis", "Sex", "Surgery",
         "Tumor size (mm)", "Positive lymph nodes",
         "HER2 status", "Estrogen receptor status", "Progesterone receptor status",
         "Histology", "Stage", "Grade", "T", "M"
       )
       
       input_values <- c(
-        input$Age, input$Sex, input$Race, input$Surgery,
+        input$Age, input$Sex, input$Surgery,
         input$Size, input$Lymph_node_positive,
         input$HER2_status, input$ESR_status, input$PGR_status,
         input$Histology, input$Stage, input$Grade, input$T, input$M
