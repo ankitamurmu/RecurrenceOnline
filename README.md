@@ -1,4 +1,3 @@
 # RecurrenceOnline Prognostic tool
 
-### We developed machine learning models using Gradient Boosting for chemotherapy-treated and -untreated breast cancer patients.  
-### The AI-based web platform is available at www.recurrenceonline.com.
+The AI-based web platform estimates the 5-year breast-cancer specific survival in chemotherapy-treated and chemotherapy-untreated patients and is available at www.recurrenceonline.com.
